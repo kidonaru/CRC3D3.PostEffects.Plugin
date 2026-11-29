@@ -1,0 +1,94 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      CRC 3D 3 のインストール先。開発者ごとに異なるため既定値は持たない。
+      GAME_DIR 環境変数か -p:GameDir="D:\CRC 3D 3" で指定する。
+    -->
+    <GameDir Condition="'$(GameDir)' == ''">$(GAME_DIR)</GameDir>
+    <ManagedDir>$(GameDir)\CRC 3D 3_Data\Managed</ManagedDir>
+  </PropertyGroup>
+
+  <Target Name="ValidateGameDir" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(GameDir)' == ''"
+           Text="GameDir が未設定です。GAME_DIR 環境変数を設定するか、dotnet build -p:GameDir=&lt;インストール先&gt; を指定してください。" />
+    <Error Condition="!Exists('$(ManagedDir)\Assembly-CSharp.dll')"
+           Text="GameDir が CRC 3D 3 のインストール先ではありません: $(GameDir)" />
+  </Target>
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>CRC3D3.PostEffects.Plugin</AssemblyName>
+    <Product>CRC3D3.PostEffects.Plugin</Product>
+    <Version>0.1.0.0</Version>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>CRC3D3.PostEffects.Plugin</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- ゲーム DLL を参照する際の mscorlib / System.Net.Http のバージョン警告を抑制（実機ではゲーム同梱の DLL が使われる） -->
+    <NoWarn>$(NoWarn);CS1701;CS1702;MSB3277</NoWarn>
+    <RestoreAdditionalProjectSources>
+      https://api.nuget.org/v3/index.json;
+      https://nuget.bepinex.dev/v3/index.json
+    </RestoreAdditionalProjectSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <EmbeddedResource Include="src/Resources/*.png" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.Core" Version="5.*" />
+    <PackageReference Include="UnityEngine.Modules" Version="2022.3.62" IncludeAssets="compile" />
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.*" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- ゲーム本体と BepInEx 同梱の DLL（再配布不可なので Private=false） -->
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" Publicize="true">
+      <HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.Universal.Runtime">
+      <HintPath>$(ManagedDir)\Unity.RenderPipelines.Universal.Runtime.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.RenderPipelines.Core.Runtime">
+      <HintPath>$(ManagedDir)\Unity.RenderPipelines.Core.Runtime.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(ManagedDir)\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- CRC.Status.BaseStatus の基底型がある。メイドの名前を読むのに要る -->
+    <Reference Include="WfSystem.Serialization">
+      <HintPath>$(ManagedDir)\WfSystem.Serialization.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(GameDir)\BepInEx\core\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- 配備物（シェーダーバンドル・プリセット・画像）。フォルダ構造を保ってコピーする -->
+  <ItemGroup>
+    <DeployAsset Include="assets\PostEffects\**\*" />
+  </ItemGroup>
+
+  <!--
+    ゲーム起動中は plugins 配下の DLL がロックされるので、配備は明示したときだけ行う。
+    -p:DeployDir で配備先を変えられる。
+  -->
+  <Target Name="Deploy" AfterTargets="Build" Condition="'$(Deploy)' == 'true'">
+    <PropertyGroup>
+      <DeployDir Condition="'$(DeployDir)' == ''">$(GameDir)\BepInEx\plugins\$(AssemblyName)</DeployDir>
+    </PropertyGroup>
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DeployDir)" />
+    <Copy SourceFiles="@(DeployAsset)" DestinationFolder="$(DeployDir)\PostEffects\%(RecursiveDir)" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="配備完了: $(DeployDir)" />
+  </Target>
+
+</Project>

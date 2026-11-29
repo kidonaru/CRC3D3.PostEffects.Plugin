@@ -1,0 +1,697 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using System.Xml.Linq;
+using COM3D2.MotionTimelineEditor;
+using UnityEngine;
+
+namespace CRC3D3.PostEffects.Plugin
+{
+    /// <summary>
+    /// SceneCapture プリセットの Effects セクションを PostEffectsPreset へ変換する。
+    /// EffectSettings には触らない純粋な変換で、適用は呼び出し側の責務。
+    /// </summary>
+    public static class SceneCaptureImporter
+    {
+        /// <summary>Def 要素 1 つ分の対応定義</summary>
+        private class DefMap
+        {
+            /// <summary>PostEffectsPreset 側のフィールド名</summary>
+            public string presetField;
+
+            /// <summary>子要素名 → Setting フィールド名 (既定規則で解決しないもの)</summary>
+            public Dictionary<string, string> renames = new Dictionary<string, string>();
+
+            /// <summary>対応する設定が無く、警告を出さずに捨てる子要素名 (先頭 _ を落とした形)</summary>
+            public HashSet<string> ignored = new HashSet<string>();
+
+            /// <summary>型変換だけでは済まない子要素の代入処理 (setting, 値文字列)。成功時は true、読めない値は設定を変えずに false を返し、false は未対応の項目として報告される</summary>
+            public Dictionary<string, Func<object, string, bool>> custom =
+                new Dictionary<string, Func<object, string, bool>>();
+        }
+
+        // Def 要素名 → 対応定義
+        private static readonly Dictionary<string, DefMap> _defMaps = BuildDefMaps();
+
+        private static Dictionary<string, DefMap> BuildDefMaps()
+        {
+            var maps = new Dictionary<string, DefMap>();
+
+            // MaidHide / Sepia / AnalogGlitch / DigitalGlitch の中身を読む形は採らない。移植元はパラメーターを public プロパティで持つので、Def が常に空になる
+            maps["MaidHideDef"] = new DefMap { presetField = "maidHide" };
+            maps["SepiaDef"] = new DefMap { presetField = "sepia" };
+            maps["AnalogGlitchDef"] = new DefMap { presetField = "analogGlitch" };
+            maps["DigitalGlitchDef"] = new DefMap { presetField = "digitalGlitch" };
+            maps["ContrastDef"] = new DefMap { presetField = "contrast" };
+            maps["CreaseDef"] = new DefMap { presetField = "crease" };
+            maps["MotionBlurDef"] = new DefMap { presetField = "motionBlur" };
+            maps["FisheyeDef"] = new DefMap { presetField = "fisheye" };
+            maps["TiltShiftHdrDef"] = new DefMap { presetField = "tiltShiftHdr" };
+            maps["AntialiasingDef"] = new DefMap { presetField = "antialiasing" };
+            maps["FilmicLetterBoxDef"] = new DefMap { presetField = "filmicLetterBox" };
+            maps["CinematicLensAberrationsDef"] =
+                new DefMap { presetField = "cinematicLensAberrations" };
+
+            // textureRamp を読む形は採らない。本プラグインのグレースケールはランプテクスチャを持たない
+            maps["GrayscaleDef"] = new DefMap
+            {
+                presetField = "grayscale",
+                ignored = { "textureRamp" },
+            };
+
+            // EdgeDetect2 を未対応として捨てる形は採らない。EdgeDetect と同じ実装なので、EdgeDetectDef が無いときの代わりに同じ設定へ流す
+            maps["EdgeDetectDef"] = new DefMap { presetField = "edgeDetect" };
+            maps["EdgeDetect2Def"] = new DefMap { presetField = "edgeDetect" };
+
+            // _debug を読む形は採らない。移植元でも UI に出ないデバッグ表示
+            maps["RampDef"] = new DefMap
+            {
+                presetField = "ramp",
+                ignored = { "debug", "maidMask" },
+            };
+
+            // maidMask / enabledTransparentMode を読む形は採らない。EffectMask に依存していて移植していない
+            maps["StreakDef"] = new DefMap
+            {
+                presetField = "streak",
+                ignored = { "maidMask", "enabledTransparentMode" },
+            };
+
+            // prefilterBlur / medianFilter / dilateNearBlur / focusTransform を読む形は採らない。前の 3 つは移植で省き、focusTransform は移植元もロード時に読み戻さない
+            maps["CinematicDepthOfFieldDef"] = new DefMap
+            {
+                presetField = "cinematicDepthOfField",
+                renames = { { "bokehTexture", "bokehTexturePath" } },
+                ignored = { "prefilterBlur", "medianFilter", "dilateNearBlur", "focusTransform" },
+            };
+
+            // bloomIntensity をそのまま代入する形は採らない。移植元は 0〜2.85 で扱っていた時期があり、2.86 以上なら 100 で割る互換処理を持つ
+            maps["BloomDef"] = new DefMap
+            {
+                presetField = "bloom",
+                renames =
+                {
+                    { "bloomThreshhold", "threshold" },
+                    { "bloomThreshholdColor", "thresholdColor" },
+                    { "bloomBlurIterations", "blurIterations" },
+                    { "sepBlurSpread", "blurSpread" },
+                    { "lensflareMode", "lensFlareMode" },
+                    { "lensflareIntensity", "lensFlareIntensity" },
+                    { "lensflareThreshhold", "lensFlareThreshold" },
+                },
+                // tweakMode / blurWidth / lensFlareVignetteMask を未対応として報告する形は採らない。tweakMode は描画に使われず、blurWidth は古いプリセットにだけ現れ、マスクテクスチャは移植先に無い
+                ignored = { "tweakMode", "blurWidth", "lensFlareVignetteMask" },
+                custom =
+                {
+                    { "bloomIntensity", (setting, text) =>
+                        {
+                            var s = As<BloomSetting>(setting);
+                            float value;
+                            if (s == null || !TryParseFloat(text, out value)) return false;
+                            s.intensity = value >= 2.86f ? value / 100f : value;
+                            return true;
+                        }
+                    },
+                    { "quality", (setting, text) =>
+                        {
+                            var s = As<BloomSetting>(setting);
+                            bool isOne;
+                            // bool として読む形は採らない。BloomQuality (0 = Cheap, 1 = High) を int で書いている
+                            if (s == null || !TryParseBinaryEnum(text, out isOne)) return false;
+                            s.highQuality = isOne;
+                            return true;
+                        }
+                    },
+                },
+            };
+
+            // focalTransform を読む形は採らない。移植元もロード時に読み戻さない
+            maps["DepthOfFieldDef"] = new DefMap
+            {
+                presetField = "depthOfField",
+                renames =
+                {
+                    // Threshold の綴りだけを受ける形は採らない。移植元のバージョンによって Threshhold と混在する
+                    { "dx11BokehThreshhold", "dx11BokehThreshold" },
+                    { "dx11BokehTexture", "dx11BokehTexturePath" },
+                },
+                ignored = { "focalTransform" },
+                custom =
+                {
+                    { "blurType", (setting, text) =>
+                        {
+                            var s = As<DepthOfFieldSetting>(setting);
+                            bool isOne;
+                            // bool として読む形は採らない。BlurType (0 = DiscBlur, 1 = DX11) を int で書いている
+                            if (s == null || !TryParseBinaryEnum(text, out isOne)) return false;
+                            s.useDX11Bokeh = isOne;
+                            return true;
+                        }
+                    },
+                },
+            };
+
+            // pointOfFocus を読む形は採らない。移植元もロード時に読み戻さない
+            maps["BokehDef"] = new DefMap
+            {
+                presetField = "bokeh",
+                renames = { { "focalrange", "focalRange" } },
+                ignored = { "pointOfFocus" },
+            };
+
+            // depthCutoff 系・medianFilter を読む形は採らない。移植元でもシェーダーへ渡らない
+            maps["FilmicBokehDef"] = new DefMap
+            {
+                presetField = "filmicBokeh",
+                renames = { { "focalrange", "focalRange" } },
+                ignored = { "pointOfFocus", "depthCutoffMode", "depthCutoff", "medianFilter" },
+            };
+
+            // ambientOnly を読む形は採らない。移植元でも機能していない
+            maps["ObscuranceDef"] = new DefMap
+            {
+                presetField = "obscurance",
+                renames = { { "sampleCountValue", "variableSampleCount" } },
+                ignored = { "ambientOnly" },
+            };
+
+            maps["FilmicMedianFilterDef"] = new DefMap
+            {
+                presetField = "filmicMedianFilter",
+                renames = { { "medianFilter", "quality" } },
+            };
+
+            // converted3DLut を 3D テクスチャとして読む形は採らない。移植元が書くのは converted3DLutFile の相対パスで、本プラグインは 2D ストリップのパスとして受け取る
+            maps["ColorCorrectionLutDef"] = new DefMap
+            {
+                presetField = "colorCorrectionLut",
+                renames = { { "converted3DLut", "lutTexturePath" } },
+            };
+
+            maps["CinematicBloomDef"] = new DefMap
+            {
+                presetField = "cinematicBloom",
+                renames =
+                {
+                    { "bDirtTexture", "useDirtTexture" },
+                    { "dirtTexture", "dirtTexturePath" },
+                },
+                ignored = { "maidMask", "enabledTransparentMode" },
+            };
+
+            maps["FilmicBloomDef"] = new DefMap
+            {
+                presetField = "filmicBloom",
+                renames =
+                {
+                    { "bDirtTexture", "useDirtTexture" },
+                    { "dirtTexture", "dirtTexturePath" },
+                    { "streakthreshold", "streakThreshold" },
+                    { "streaksoftKnee", "streakSoftKnee" },
+                    { "streakstretch", "streakStretch" },
+                    { "streakintensity", "streakIntensity" },
+                    { "streaktint", "streakTint" },
+                },
+                ignored = { "maidMask", "enabledTransparentMode" },
+            };
+
+            // Gradient を読む形は採らない。移植元は Gradient 型を保存せず、移植先は 2 色の線形補間で持つ
+            maps["StylisticFogDef"] = new DefMap
+            {
+                presetField = "stylisticFog",
+                renames =
+                {
+                    { "distanceGradientFirstColor", "distanceFirstColor" },
+                    { "distanceGradientLastColor", "distanceLastColor" },
+                    { "heightGradientFirstColor", "heightFirstColor" },
+                    { "heightGradientLastColor", "heightLastColor" },
+                    { "distanceFogColorSelectionType", "distanceColorSource" },
+                    { "heightFogColorSelectionType", "heightColorSource" },
+                    { "distanceColorRamp", "distanceRampPath" },
+                    { "heightColorRamp", "heightRampPath" },
+                },
+            };
+
+            // offset / modulationTime を読む形は採らない。移植先に対応するパラメーターが無い
+            maps["IsolineDef"] = new DefMap
+            {
+                presetField = "isoline",
+                ignored = { "offset", "modulationTime" },
+                custom =
+                {
+                    { "axis", MakeVector3Splitter("axisX", "axisY", "axisZ") },
+                    { "direction", MakeVector3Splitter("directionX", "directionY", "directionZ") },
+                    { "modulationAxis",
+                        MakeVector3Splitter("modulationAxisX", "modulationAxisY", "modulationAxisZ") },
+                },
+            };
+
+            // dx11Grain / intensities / filterMode / noiseTexture を読む形は採らない。移植先に対応が無い (ノイズテクスチャは seed 固定で実行時に作る)
+            maps["NoiseAndGrainDef"] = new DefMap
+            {
+                presetField = "noiseAndGrain",
+                ignored = { "dx11Grain", "filterMode", "intensities", "noiseTexture" },
+                custom =
+                {
+                    { "tiling", MakeVector3Splitter("tilingX", "tilingY", "tilingZ") },
+                },
+            };
+
+            // sunTransform を捨てる形は採らない。移植元がロード時に位置を戻す唯一の Transform なので、移植先では追従を切ってワールド座標へ入れる
+            maps["SunShaftsDef"] = new DefMap
+            {
+                presetField = "sunShafts",
+                custom =
+                {
+                    { "sunTransform", (setting, text) =>
+                        {
+                            var s = As<SunShaftsSetting>(setting);
+                            Vector3 v;
+                            if (s == null || !TryParseVector3(text, out v)) return false;
+                            s.followMainLight = false;
+                            s.sunPosX = v.x;
+                            s.sunPosY = v.y;
+                            s.sunPosZ = v.z;
+                            return true;
+                        }
+                    },
+                },
+            };
+
+            // mode / updateTextures を読む形は採らない。移植先は持たない (深度補正の有無は useDepthCorrection で持つ)
+            maps["ColorCorrectionCurvesDef"] = new DefMap
+            {
+                presetField = "colorCorrectionCurves",
+                ignored = { "mode", "updateTextures" },
+                custom =
+                {
+                    { "redChannel", MakeCurveSetter("redCurve") },
+                    { "greenChannel", MakeCurveSetter("greenCurve") },
+                    { "blueChannel", MakeCurveSetter("blueCurve") },
+                    { "depthRedChannel", MakeCurveSetter("depthRedCurve") },
+                    { "depthGreenChannel", MakeCurveSetter("depthGreenCurve") },
+                    { "depthBlueChannel", MakeCurveSetter("depthBlueCurve") },
+                    { "zCurve", MakeCurveSetter("zCurve") },
+                },
+            };
+
+            // precision・ShowDebug 系・minSizePerWheel・maxSizePerWheel・color を読む形は採らない。precision は参照されず、他は UI の描画用
+            maps["TonemappingColorGradingDef"] = new DefMap
+            {
+                presetField = "tonemappingColorGrading",
+                renames =
+                {
+                    { "EyeAdaptationEnabled", "eyeAdaptationEnabled" },
+                    { "TonemappingEnabled", "tonemappingEnabled" },
+                    { "LUTEnabled", "userLutEnabled" },
+                    { "contribution", "userLutContribution" },
+                    { "texture", "userLutPath" },
+                },
+                ignored =
+                {
+                    "precision", "eyeAdaptationShowDebug", "showDebug",
+                    "minSizePerWheel", "maxSizePerWheel", "color",
+                },
+                custom =
+                {
+                    { "tonemappingCurve", MakeCurveSetter("tonemappingCurve") },
+                    { "masterCurve", MakeCurveSetter("masterCurve") },
+                    { "redCurve", MakeCurveSetter("redCurve") },
+                    { "greenCurve", MakeCurveSetter("greenCurve") },
+                    { "blueCurve", MakeCurveSetter("blueCurve") },
+                },
+            };
+
+            return maps;
+        }
+
+        // 対応するエフェクトが本プラグインに無く、警告も出さずに捨てる Def。
+        // CinematicBloomLayer は移植元の実装が EffectMask の発光 RT に固定されており移植不可
+        private static readonly HashSet<string> _ignoredDefs = new HashSet<string>
+        {
+            "CinematicBloomLayerDef",
+        };
+
+        private const BindingFlags FieldFlags = BindingFlags.Public | BindingFlags.Instance;
+
+        /// <summary>
+        /// SceneCapture プリセット XML を PostEffectsPreset へ変換する。
+        /// Effects セクションが無い / 空なら null を返す (適用不要)。
+        /// XML 自体が壊れている場合は例外を投げる
+        /// </summary>
+        /// <param name="unresolved">解決できなかった Def 名・子要素名 (警告表示用)</param>
+        public static PostEffectsPreset Parse(string xml, out List<string> unresolved)
+        {
+            unresolved = new List<string>();
+
+            var root = XDocument.Parse(xml).Root;
+            var effects = root != null ? root.Element("Effects") : null;
+            if (effects == null || !effects.HasElements)
+            {
+                return null;
+            }
+
+            // 今の設定に重ねる形は採らない。プリセットは全体の状態を表すので、記載の無いエフェクトは既定値へ戻す
+            var preset = new PostEffectsPreset();
+
+            // 両方を順に流す形は採らない。EdgeDetect2 は EdgeDetect の複製で、後から来た方が値を上書きしてしまう
+            var hasEdgeDetect = effects.Element("EdgeDetectDef") != null;
+
+            foreach (var defElement in effects.Elements())
+            {
+                if (hasEdgeDetect && defElement.Name.LocalName == "EdgeDetect2Def")
+                {
+                    continue;
+                }
+                ApplyDef(preset, defElement, unresolved);
+            }
+
+            return preset;
+        }
+
+        private static void ApplyDef(PostEffectsPreset preset, XElement defElement, List<string> unresolved)
+        {
+            var defName = defElement.Name.LocalName;
+
+            if (_ignoredDefs.Contains(defName))
+            {
+                return;
+            }
+
+            DefMap map;
+            if (!_defMaps.TryGetValue(defName, out map))
+            {
+                unresolved.Add(defName);
+                return;
+            }
+
+            var setting = GetPresetSetting(preset, map.presetField);
+            if (setting == null)
+            {
+                // unresolved に入れる形は採らない。表の presetField の誤りは実装の不具合なので、エラーとして目立たせる
+                MTEUtils.LogError("PostEffectsPreset にフィールドがありません: {0}", map.presetField);
+                return;
+            }
+
+            ApplyDefFields(setting, defElement, map, defName, unresolved);
+            TrySetField(setting, "enabled", "True");
+        }
+
+        /// <summary>Def の子要素を 1 つずつ setting へ流し込む</summary>
+        private static void ApplyDefFields(
+            object setting, XElement defElement, DefMap map, string defName, List<string> unresolved)
+        {
+            foreach (var element in defElement.Elements())
+            {
+                // 要素名をそのまま引く形は採らない。SceneCapture はフィールド名をそのまま書くので、先頭 _ の有無がエフェクトごとにまちまち
+                var name = element.Name.LocalName.TrimStart('_');
+                var text = element.Value;
+
+                if (map.ignored.Contains(name))
+                {
+                    continue;
+                }
+
+                Func<object, string, bool> custom;
+                if (map.custom.TryGetValue(name, out custom))
+                {
+                    if (!custom(setting, text))
+                    {
+                        unresolved.Add(defName + "/" + element.Name.LocalName);
+                    }
+                    continue;
+                }
+
+                string renamed;
+                if (!map.renames.TryGetValue(name, out renamed))
+                {
+                    renamed = name;
+                }
+
+                if (!TrySetField(setting, renamed, text))
+                {
+                    unresolved.Add(defName + "/" + element.Name.LocalName);
+                }
+            }
+        }
+
+        private static object GetPresetSetting(PostEffectsPreset preset, string presetField)
+        {
+            var field = typeof(PostEffectsPreset).GetField(presetField, FieldFlags);
+            return field != null ? field.GetValue(preset) : null;
+        }
+
+        /// <summary>
+        /// custom の代入処理で使う型変換。表の presetField が誤っていても
+        /// InvalidCastException でプリセット全体の適用を落とさない
+        /// </summary>
+        private static T As<T>(object setting) where T : class
+        {
+            var typed = setting as T;
+            if (typed == null)
+            {
+                MTEUtils.LogError(
+                    "対応表の presetField が {0} を指していません: {1}",
+                    typeof(T).Name, setting.GetType().Name);
+            }
+            return typed;
+        }
+
+        /// <summary>
+        /// Setting のフィールドへ SceneCapture の書式で書かれた値を代入する。
+        /// フィールドが無い / 書式が不正なときは false を返して代入しない
+        /// </summary>
+        private static bool TrySetField(object setting, string fieldName, string text)
+        {
+            var field = setting.GetType().GetField(fieldName, FieldFlags);
+            if (field == null)
+            {
+                return false;
+            }
+
+            object value;
+            if (!TryConvert(field.FieldType, text, out value))
+            {
+                return false;
+            }
+
+            field.SetValue(setting, value);
+            return true;
+        }
+
+        private static bool TryConvert(Type type, string text, out object value)
+        {
+            value = null;
+
+            if (type == typeof(string))
+            {
+                value = text;
+                return true;
+            }
+            if (type == typeof(float))
+            {
+                float f;
+                if (!TryParseFloat(text, out f)) return false;
+                value = f;
+                return true;
+            }
+            if (type == typeof(int))
+            {
+                int i;
+                if (!TryParseInt(text, out i)) return false;
+                value = i;
+                return true;
+            }
+            if (type == typeof(bool))
+            {
+                bool b;
+                if (!bool.TryParse(text, out b)) return false;
+                value = b;
+                return true;
+            }
+            if (type.IsEnum)
+            {
+                int i;
+                if (!TryParseInt(text, out i)) return false;
+                // 範囲外の値を代入する形は採らない。SceneCapture は enum を int で書くので、定義に無い値が来うる
+                if (!Enum.IsDefined(type, i)) return false;
+                value = Enum.ToObject(type, i);
+                return true;
+            }
+            if (type == typeof(Color))
+            {
+                Color c;
+                if (!TryParseColor(text, out c)) return false;
+                value = c;
+                return true;
+            }
+            if (type == typeof(Vector3))
+            {
+                Vector3 v;
+                if (!TryParseVector3(text, out v)) return false;
+                value = v;
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool TryParseFloat(string text, out float value)
+        {
+            // 構文だけを見る形は採らない。NaN・Infinity も成功になり、そのままシェーダーへ渡る
+            return float.TryParse(
+                    text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+                && !float.IsNaN(value) && !float.IsInfinity(value);
+        }
+
+        /// <summary>0 / 1 だけを受ける 2 値の列挙を int として読む。それ以外は false</summary>
+        private static bool TryParseBinaryEnum(string text, out bool isOne)
+        {
+            int value;
+            isOne = false;
+            if (!TryParseInt(text, out value) || (value != 0 && value != 1)) return false;
+            isOne = value == 1;
+            return true;
+        }
+
+        private static bool TryParseInt(string text, out int value)
+        {
+            return int.TryParse(
+                text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+        }
+
+        /// <summary>SceneCapture は Color を Color32 の "r,g,b,a" (各 0-255) で書き出す</summary>
+        private static bool TryParseColor(string text, out Color value)
+        {
+            value = Color.white;
+
+            var parts = text.Split(',');
+            if (parts.Length != 4)
+            {
+                return false;
+            }
+
+            var components = new float[4];
+            for (var i = 0; i < 4; i++)
+            {
+                float f;
+                if (!TryParseFloat(parts[i], out f))
+                {
+                    return false;
+                }
+                components[i] = f / 255f;
+            }
+
+            value = new Color(components[0], components[1], components[2], components[3]);
+            return true;
+        }
+
+        private static bool TryParseVector3(string text, out Vector3 value)
+        {
+            value = Vector3.zero;
+
+            var parts = text.Split(',');
+            if (parts.Length != 3)
+            {
+                return false;
+            }
+
+            var components = new float[3];
+            for (var i = 0; i < 3; i++)
+            {
+                if (!TryParseFloat(parts[i], out components[i]))
+                {
+                    return false;
+                }
+            }
+
+            value = new Vector3(components[0], components[1], components[2]);
+            return true;
+        }
+
+        /// <summary>
+        /// Vector3 の値を 3 つのスカラーフィールドへばらす代入処理を作る。
+        /// 移植先は軸や敷き詰め量を成分ごとのスライダーで持つため
+        /// </summary>
+        private static Func<object, string, bool> MakeVector3Splitter(
+            string xField, string yField, string zField)
+        {
+            return (setting, text) =>
+            {
+                Vector3 v;
+                if (!TryParseVector3(text, out v))
+                {
+                    return false;
+                }
+
+                // 見つからないフィールドへそのまま書く形は採らない。表の誤りで NullReference になり、プリセット全体の適用が止まる
+                var type = setting.GetType();
+                var x = type.GetField(xField, FieldFlags);
+                var y = type.GetField(yField, FieldFlags);
+                var z = type.GetField(zField, FieldFlags);
+                if (x == null || y == null || z == null)
+                {
+                    MTEUtils.LogError(
+                        "{0} に成分フィールドがありません: {1}/{2}/{3}",
+                        type.Name, xField, yField, zField);
+                    return false;
+                }
+
+                x.SetValue(setting, v.x);
+                y.SetValue(setting, v.y);
+                z.SetValue(setting, v.z);
+                return true;
+            };
+        }
+
+        /// <summary>
+        /// 移植元のカーブ文字列を CurveData へ変換する代入処理を作る。
+        /// 書式は "outTangent0,value0,inTangent1,value1" で、時刻 0 と 1 の 2 キー固定
+        /// (移植元 Util.ConvertStringToAnimationCurve と同じ組み立て)
+        /// </summary>
+        private static Func<object, string, bool> MakeCurveSetter(string fieldName)
+        {
+            return (setting, text) =>
+            {
+                var parts = text.Split(',');
+                if (parts.Length != 4)
+                {
+                    return false;
+                }
+
+                var values = new float[4];
+                for (var i = 0; i < 4; i++)
+                {
+                    if (!TryParseFloat(parts[i], out values[i]))
+                    {
+                        return false;
+                    }
+                }
+
+                var curve = new CurveData
+                {
+                    keys = new List<CurveKeyData>
+                    {
+                        new CurveKeyData
+                        {
+                            time = 0f, value = values[1], inTangent = 0f, outTangent = values[0],
+                        },
+                        new CurveKeyData
+                        {
+                            time = 1f, value = values[3], inTangent = values[2], outTangent = 0f,
+                        },
+                    },
+                };
+
+                var field = setting.GetType().GetField(fieldName, FieldFlags);
+                if (field == null)
+                {
+                    return false;
+                }
+                field.SetValue(setting, curve);
+                return true;
+            };
+        }
+    }
+}

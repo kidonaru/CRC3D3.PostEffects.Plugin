@@ -1,0 +1,409 @@
+using UnityEngine;
+
+namespace CRC3D3.PostEffects.Plugin
+{
+    /// <summary>
+    /// 1/4 解像度で明部を抜き出してぼかし、レンズフレアを足して元画像へ合成するブルーム。
+    /// 旧 Standard Assets の Bloom と同じ公開フィールド・列挙型を持つ (シェーダーは imageeffects バンドルの
+    /// blurandflaresshader・brightpassfiltershader・lensflareshader・screenblendshader)
+    /// </summary>
+    public class BloomEffect : MonoBehaviour
+    {
+        /// <summary>XML に名前で保存されるので、名前と並びを変えない</summary>
+        public enum LensFlareStyle
+        {
+            Ghosting,
+            Anamorphic,
+            Combined,
+        }
+
+        public enum TweakMode
+        {
+            Basic,
+            Complex,
+        }
+
+        /// <summary>XML に名前で保存されるので、名前と並びを変えない</summary>
+        public enum HDRBloomMode
+        {
+            Auto,
+            On,
+            Off,
+        }
+
+        /// <summary>XML に名前で保存されるので、名前と並びを変えない。値は screenblendshader の合成パス番号</summary>
+        public enum BloomScreenBlendMode
+        {
+            Screen,
+            Add,
+        }
+
+        public enum BloomQuality
+        {
+            Cheap,
+            High,
+        }
+
+        // ぼかしの広がりを画面サイズに依らない値にするための基準幅
+        private const float OneOverBaseSize = 1f / 512f;
+        private const int MaxBlurIterations = 10;
+        // 合成元が 4 px 未満だと 1/4 解像度のバッファが作れない
+        private const int MinSourceSize = 4;
+
+        // screenblendshader のパス
+        private const int DownsamplePass = 2;
+        private const int VignetteCopyPass = 3;
+        private const int SmoothDownsamplePass = 6;
+        private const int VignetteInPlacePass = 7;
+        private const int AddPass = 9;
+        private const int MaxPass = 10;
+
+        // blurandflaresshader のパス
+        private const int StretchPass = 1;
+        private const int FlareCutPass = 2;
+        private const int FlarePostPass = 3;
+        private const int BlurPass = 4;
+
+        public TweakMode tweakMode = TweakMode.Basic;
+        public BloomScreenBlendMode screenBlendMode = BloomScreenBlendMode.Add;
+        public HDRBloomMode hdr = HDRBloomMode.Auto;
+        public float sepBlurSpread = 2.5f;
+        public BloomQuality quality = BloomQuality.High;
+        public float bloomIntensity = 0.5f;
+        public float bloomThreshhold = 0.5f;
+        public Color bloomThreshholdColor = Color.white;
+        public int bloomBlurIterations = 2;
+
+        public int hollywoodFlareBlurIterations = 2;
+        public float flareRotation = 0f;
+        public LensFlareStyle lensflareMode = LensFlareStyle.Anamorphic;
+        public float hollyStretchWidth = 2.5f;
+        public float lensflareIntensity = 0f;
+        public float lensflareThreshhold = 0.3f;
+        public float lensFlareSaturation = 0.75f;
+        public Color flareColorA = new Color(0.4f, 0.4f, 0.8f, 0.75f);
+        public Color flareColorB = new Color(0.4f, 0.8f, 0.8f, 0.75f);
+        public Color flareColorC = new Color(0.8f, 0.4f, 0.8f, 0.75f);
+        public Color flareColorD = new Color(0.8f, 0.4f, 0f, 0.75f);
+
+        /// <summary>フレアの縁を落とすマスク。null なら縁を落とさない</summary>
+        public Texture2D lensFlareVignetteMask;
+
+        public Shader lensFlareShader;
+        public Shader screenBlendShader;
+        public Shader blurAndFlaresShader;
+        public Shader brightPassFilterShader;
+
+        private Material _lensFlare;
+        private Material _screenBlend;
+        private Material _blurAndFlares;
+        private Material _brightPass;
+
+        private void OnDisable()
+        {
+            ReleaseMaterials();
+        }
+
+        private void OnDestroy()
+        {
+            ReleaseMaterials();
+        }
+
+        private void ReleaseMaterials()
+        {
+            ImageEffectMaterials.Release(ref _lensFlare);
+            ImageEffectMaterials.Release(ref _screenBlend);
+            ImageEffectMaterials.Release(ref _blurAndFlares);
+            ImageEffectMaterials.Release(ref _brightPass);
+        }
+
+        private void OnRenderImage(RenderTexture source, RenderTexture destination)
+        {
+            Render(source, destination);
+        }
+
+        /// <summary>
+        /// source にブルームを掛けて destination へ書く。コンポーネントが無効でも描ける (キャラ・背景の分離描画用)。
+        /// シェーダーが揃わないときと source が小さすぎるときは素通しする
+        /// </summary>
+        public void Render(RenderTexture source, RenderTexture destination)
+        {
+            var lensFlare = ImageEffectMaterials.Ensure(ref _lensFlare, lensFlareShader);
+            var screenBlend = ImageEffectMaterials.Ensure(ref _screenBlend, screenBlendShader);
+            var blurAndFlares = ImageEffectMaterials.Ensure(ref _blurAndFlares, blurAndFlaresShader);
+            var brightPass = ImageEffectMaterials.Ensure(ref _brightPass, brightPassFilterShader);
+            if (lensFlare == null || screenBlend == null || blurAndFlares == null || brightPass == null ||
+                source.width < MinSourceSize || source.height < MinSourceSize)
+            {
+                Graphics.Blit(source, destination);
+                return;
+            }
+
+            var doHdr = IsHdr(source);
+            // HDR で Screen 合成は採らない。1 を超える明るさで式が破綻し、色が反転する
+            var blendMode = doHdr ? BloomScreenBlendMode.Add : screenBlendMode;
+            var format = doHdr ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.Default;
+            var highQuality = quality > BloomQuality.Cheap;
+            var widthOverHeight = source.width / (float)source.height;
+
+            var quarter = ImageEffectMaterials.GetTemporary(source.width / 4, source.height / 4, format);
+            var bloom = ImageEffectMaterials.GetTemporary(quarter.width, quarter.height, format);
+            try
+            {
+                Downsample(source, quarter, screenBlend, format, highQuality);
+                BrightFilter(brightPass, bloomThreshhold * bloomThreshholdColor, quarter, bloom);
+                bloom = Blur(bloom, quarter, blurAndFlares, screenBlend, format, widthOverHeight, highQuality);
+
+                if (lensflareIntensity > Mathf.Epsilon)
+                {
+                    AddLensFlares(bloom, quarter, lensFlare, screenBlend, blurAndFlares, brightPass, format, widthOverHeight, highQuality);
+                }
+
+                screenBlend.SetFloat("_Intensity", bloomIntensity);
+                screenBlend.SetTexture("_ColorBuffer", source);
+                if (highQuality)
+                {
+                    var half = ImageEffectMaterials.GetTemporary(source.width / 2, source.height / 2, format);
+                    try
+                    {
+                        Graphics.Blit(bloom, half);
+                        Graphics.Blit(half, destination, screenBlend, (int)blendMode);
+                    }
+                    finally
+                    {
+                        RenderTexture.ReleaseTemporary(half);
+                    }
+                }
+                else
+                {
+                    Graphics.Blit(bloom, destination, screenBlend, (int)blendMode);
+                }
+            }
+            finally
+            {
+                screenBlend.SetTexture("_ColorBuffer", null);
+                RenderTexture.ReleaseTemporary(quarter);
+                RenderTexture.ReleaseTemporary(bloom);
+            }
+        }
+
+        /// <summary>source に Render したときの合成が Screen なら true (HDR では常に加算)</summary>
+        public bool UsesScreenBlend(RenderTexture source)
+        {
+            return !IsHdr(source) && screenBlendMode == BloomScreenBlendMode.Screen;
+        }
+
+        private bool IsHdr(RenderTexture source)
+        {
+            switch (hdr)
+            {
+                case HDRBloomMode.On:
+                    return true;
+                case HDRBloomMode.Off:
+                    return false;
+                default:
+                    // CRC のカメラの RGB111110Float は HDR に数えない。数えると加算合成になり、
+                    // COM3D2 版のプリセット (Screen 合成前提) でキャラが白飛びする
+                    var format = source.format;
+                    return format == RenderTextureFormat.ARGBHalf || format == RenderTextureFormat.ARGBFloat;
+            }
+        }
+
+        private static void Downsample(RenderTexture source, RenderTexture quarter, Material screenBlend,
+            RenderTextureFormat format, bool highQuality)
+        {
+            var half = ImageEffectMaterials.GetTemporary(source.width / 2, source.height / 2, format);
+            try
+            {
+                if (!highQuality)
+                {
+                    Graphics.Blit(source, half);
+                    Graphics.Blit(half, quarter, screenBlend, SmoothDownsamplePass);
+                    return;
+                }
+
+                var down = ImageEffectMaterials.GetTemporary(quarter.width, quarter.height, format);
+                try
+                {
+                    Graphics.Blit(source, half, screenBlend, DownsamplePass);
+                    Graphics.Blit(half, down, screenBlend, DownsamplePass);
+                    Graphics.Blit(down, quarter, screenBlend, SmoothDownsamplePass);
+                }
+                finally
+                {
+                    RenderTexture.ReleaseTemporary(down);
+                }
+            }
+            finally
+            {
+                RenderTexture.ReleaseTemporary(half);
+            }
+        }
+
+        /// <summary>
+        /// bloom をぼかした一時 RT を返す。入力の bloom は解放され、work の内容は上書きされる。
+        /// 戻り値の解放は呼び出し側が行う。
+        /// </summary>
+        private RenderTexture Blur(RenderTexture bloom, RenderTexture work, Material blurAndFlares, Material screenBlend,
+            RenderTextureFormat format, float widthOverHeight, bool highQuality)
+        {
+            var iterations = Mathf.Clamp(bloomBlurIterations, 1, MaxBlurIterations);
+            for (var i = 0; i < iterations; i++)
+            {
+                var spread = (1f + i * 0.25f) * sepBlurSpread;
+                bloom = BlurOnce(bloom, blurAndFlares, format, new Vector4(0f, spread * OneOverBaseSize, 0f, 0f));
+                bloom = BlurOnce(bloom, blurAndFlares, format, new Vector4(spread / widthOverHeight * OneOverBaseSize, 0f, 0f, 0f));
+
+                if (!highQuality)
+                {
+                    continue;
+                }
+                if (i == 0)
+                {
+                    Clear(work);
+                    Graphics.Blit(bloom, work);
+                }
+                else
+                {
+                    Graphics.Blit(bloom, work, screenBlend, MaxPass);
+                }
+            }
+
+            if (highQuality)
+            {
+                Clear(bloom);
+                Graphics.Blit(work, bloom, screenBlend, SmoothDownsamplePass);
+            }
+            return bloom;
+        }
+
+        private static RenderTexture BlurOnce(RenderTexture from, Material blurAndFlares, RenderTextureFormat format, Vector4 offsets)
+        {
+            var to = ImageEffectMaterials.GetTemporary(from.width, from.height, format);
+            blurAndFlares.SetVector("_Offsets", offsets);
+            Graphics.Blit(from, to, blurAndFlares, BlurPass);
+            RenderTexture.ReleaseTemporary(from);
+            return to;
+        }
+
+        private void AddLensFlares(RenderTexture bloom, RenderTexture work, Material lensFlare, Material screenBlend,
+            Material blurAndFlares, Material brightPass, RenderTextureFormat format, float widthOverHeight, bool highQuality)
+        {
+            var flares = ImageEffectMaterials.GetTemporary(bloom.width, bloom.height, format);
+            try
+            {
+                if (lensflareMode == LensFlareStyle.Ghosting)
+                {
+                    BrightFilter(brightPass, lensflareThreshhold, bloom, flares);
+                    if (highQuality)
+                    {
+                        blurAndFlares.SetVector("_Offsets", new Vector4(0f, 1.5f / work.height, 0f, 0f));
+                        Clear(work);
+                        Graphics.Blit(flares, work, blurAndFlares, BlurPass);
+                        blurAndFlares.SetVector("_Offsets", new Vector4(1.5f / work.width, 0f, 0f, 0f));
+                        Clear(flares);
+                        Graphics.Blit(work, flares, blurAndFlares, BlurPass);
+                    }
+                    Vignette(screenBlend, flares, flares);
+                    BlendFlares(lensFlare, flares, bloom);
+                    return;
+                }
+
+                var rotX = Mathf.Cos(flareRotation);
+                var rotY = Mathf.Sin(flareRotation);
+                var stretch = hollyStretchWidth / widthOverHeight * OneOverBaseSize;
+
+                blurAndFlares.SetVector("_Offsets", new Vector4(rotX, rotY, 0f, 0f));
+                blurAndFlares.SetVector("_Threshhold", new Vector4(lensflareThreshhold, 1f, 0f, 0f));
+                blurAndFlares.SetVector("_TintColor", (Vector4)flareColorA * flareColorA.a * lensflareIntensity);
+                blurAndFlares.SetFloat("_Saturation", lensFlareSaturation);
+                Graphics.Blit(bloom, work, blurAndFlares, FlareCutPass);
+                Graphics.Blit(work, flares, blurAndFlares, FlarePostPass);
+
+                blurAndFlares.SetVector("_Offsets", new Vector4(rotX * stretch, rotY * stretch, 0f, 0f));
+                blurAndFlares.SetFloat("_StretchWidth", hollyStretchWidth);
+                Graphics.Blit(flares, work, blurAndFlares, StretchPass);
+                blurAndFlares.SetFloat("_StretchWidth", hollyStretchWidth * 2f);
+                Graphics.Blit(work, flares, blurAndFlares, StretchPass);
+                blurAndFlares.SetFloat("_StretchWidth", hollyStretchWidth * 4f);
+                Graphics.Blit(flares, work, blurAndFlares, StretchPass);
+
+                var blurStretch = hollyStretchWidth * 2f / widthOverHeight * OneOverBaseSize;
+                blurAndFlares.SetVector("_Offsets", new Vector4(rotX * blurStretch, rotY * blurStretch, 0f, 0f));
+                var flareIterations = Mathf.Clamp(hollywoodFlareBlurIterations, 0, MaxBlurIterations);
+                for (var i = 0; i < flareIterations; i++)
+                {
+                    Graphics.Blit(work, flares, blurAndFlares, BlurPass);
+                    Graphics.Blit(flares, work, blurAndFlares, BlurPass);
+                }
+
+                if (lensflareMode == LensFlareStyle.Combined)
+                {
+                    Vignette(screenBlend, work, flares);
+                    BlendFlares(lensFlare, flares, work);
+                }
+                AddTo(screenBlend, 1f, work, bloom);
+            }
+            finally
+            {
+                RenderTexture.ReleaseTemporary(flares);
+            }
+        }
+
+        private static void Clear(RenderTexture target)
+        {
+            Graphics.SetRenderTarget(target);
+            GL.Clear(false, true, Color.black);
+        }
+
+        private static void AddTo(Material screenBlend, float intensity, RenderTexture from, RenderTexture to)
+        {
+            screenBlend.SetFloat("_Intensity", intensity);
+            Graphics.Blit(from, to, screenBlend, AddPass);
+        }
+
+        private void BlendFlares(Material lensFlare, RenderTexture from, RenderTexture to)
+        {
+            lensFlare.SetVector("colorA", (Vector4)flareColorA * lensflareIntensity);
+            lensFlare.SetVector("colorB", (Vector4)flareColorB * lensflareIntensity);
+            lensFlare.SetVector("colorC", (Vector4)flareColorC * lensflareIntensity);
+            lensFlare.SetVector("colorD", (Vector4)flareColorD * lensflareIntensity);
+            Graphics.Blit(from, to, lensFlare);
+        }
+
+        private static void BrightFilter(Material brightPass, float threshold, RenderTexture from, RenderTexture to)
+        {
+            brightPass.SetVector("_Threshhold", new Vector4(threshold, threshold, threshold, threshold));
+            Graphics.Blit(from, to, brightPass, 0);
+        }
+
+        private static void BrightFilter(Material brightPass, Color threshold, RenderTexture from, RenderTexture to)
+        {
+            brightPass.SetVector("_Threshhold", threshold);
+            Graphics.Blit(from, to, brightPass, 1);
+        }
+
+        private void Vignette(Material screenBlend, RenderTexture from, RenderTexture to)
+        {
+            if (lensFlareVignetteMask != null)
+            {
+                screenBlend.SetTexture("_ColorBuffer", lensFlareVignetteMask);
+                if (from == to)
+                {
+                    Graphics.Blit(null, to, screenBlend, VignetteInPlacePass);
+                }
+                else
+                {
+                    Graphics.Blit(from, to, screenBlend, VignetteCopyPass);
+                }
+                return;
+            }
+
+            if (from != to)
+            {
+                Clear(to);
+                Graphics.Blit(from, to);
+            }
+        }
+    }
+}

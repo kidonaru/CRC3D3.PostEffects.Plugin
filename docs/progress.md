@@ -1,0 +1,281 @@
+# 進捗の台帳
+
+作業の前に読み、作業の後に更新する。会話の記憶は当てにせず、ここに書いてあることを事実として扱う。
+ここと実際（git log、ファイルの有無、ビルド結果）が食い違っていたら、実際を確かめてここを直してから進む。
+
+## 現在地
+
+- 進行中の計画: なし（計画 1〜6 は完了。判断待ちの項目が残る）
+- 次にやること: **全体の完了条件の確認（判断待ちの項目をユーザーに決めてもらう）**
+- テスト件数: 184
+- 最後に実機確認が通った時点: 2026-11-29 計画 6 Task 6（2-m・2-n・3-m の再確認と、設計書「2. ゴール」6 項目の実機確認）
+
+## 計画の状態
+
+| 計画 | 計画ファイル | 計画レビュー | 実装 |
+|---|---|---|---|
+| 1 土台と描画ホスト | `docs/superpowers/plans/2026-11-29-plan1-foundation-and-render-host.md` | 済 | 完了 |
+| 2 単純なエフェクトと旧 Standard Assets | `docs/superpowers/plans/2026-11-29-plan2-simple-effects.md` | 済 | 完了 |
+| 3 深度・法線系 | `docs/superpowers/plans/2026-11-29-plan3-depth-effects.md` | 済 | 完了 |
+| 4 Hub 系 3 種 | `docs/superpowers/plans/2026-11-29-plan4-hub-effects.md` | 済 | 完了 |
+| 5 キャラマスク系 | `docs/superpowers/plans/2026-11-29-plan5-character-mask.md` | 済 | 完了（メイドでの確認と、光の筋が出ない配置の件は判断待ち） |
+| 6 内蔵エフェクト・取り込み・仕上げ | `docs/superpowers/plans/2026-11-29-plan6-game-effects-and-finish.md` | 済 | 完了（Alt+P・GUI と Config の自動保存の手での確認、フォトモードとの併用、サンプルの見比べ、README の規約は判断待ち） |
+
+## 進行中の計画の Task
+
+完了した Task は「完了」とコミットのハッシュを書く。途中で止めた Task は、どの Step まで終えたかを書く。
+
+| Task | 状態 | コミット | メモ |
+|---|---|---|---|
+| 1 実機調査 | 完了 | d3d8115 | 結果は `docs/crc-porting-notes.md` の「計画 6 の調査」。6 種とも `SetActive` で止められ、ゲームは毎フレーム書き戻さず、読み直しでインスタンスは入れ替わらない。普段効いているのは `BloomEffect` だけで、他の 5 種と Volume の `Bloom` は既定で OFF。ゲームが有効フラグを書くのはフォトモードの操作だけ |
+| 2 gameEffect | 完了 | 765a059 | テスト 107 件。実機（x-p の式で比べた）: 2-p `gameEffect` が OFF のままブルームの項目だけ立てても触らない。2-m ON で `BloomEffect` が止まり、ゲーム役で ON にしたセピアも止まって画面のセピアが消える（他の 4 種と Volume の `Bloom` は既定で OFF なので止めても値は変わらない）。2-q 行のリセットで 6 項目が false・`enabled` は true のまま、次のフレームでブルームとセピアが止める前の値（ON）に戻る。2-n ゲーム役で Volume の `Bloom` も ON にしてから全項目を立て、`gameEffect` OFF・`effectsEnabled = false`・`RestoreAll` のどれでも全対象が元に戻る。2-o 止めたままセーブを読み直しても止まったままで、OFF で元に戻る。プラグイン由来のログ無し。GUI のトグルは合成入力が届かないので描画の確認だけ（判断待ちの Alt+P と同じく手で） |
+| 3 SceneCapture 取り込み | 完了 | 5785d4c | テスト 114 件（7 件追加）。実機 3-n: 取り込み用フォルダ（`BepInEx\plugins\CRC3D3.PostEffects.Plugin\PostEffects\SceneCapture`）が無い状態で一覧を出すと作られ、空で例外なし。3-m: XML 4 つと `.txt` 1 つを置くと一覧は XML の 4 つだけ。`SepiaDef`+`BloomDef` のものはセピアとブルームだけ ON（事前に ON にしたコントラストは既定へ戻る）、`bloomThreshhold` 0.5 が入り、読めない `bloomIntensity` は既定のままで警告 1 行、`dirty` が立つ。`<Effects>` 無し・空は true で `dirty` も立たない。壊れた XML は false と 2 行（例外と失敗）で設定は変わらない。一覧の後に消したファイルは false と警告で設定は変わらない。プリセットのフォルダのファイル数は 9 のまま。試験用のファイルは消し、設定は「デフォルト」へ戻した。GUI の行は描画の確認だけ（合成入力が届かない） |
+| 4 サンプルプリセット | 完了（参照元との見比べは判断待ち） | 8ea837e | 9 本とも読み込めて（`LoadPreset` が true）、真っ黒・上下反転・色化け・UI への漏れは無く、プラグイン由来の例外も無い。ON になるエフェクト: サイバーパンク＝tonemappingColorGrading・cinematicBloom・streak・analogGlitch・filmicLetterBox / サンプル1＝bloom・vignetting・obscurance / シネマティック＝tonemappingColorGrading・cinematicBloom・cinematicLensAberrations・filmicLetterBox・casSharpen / ソフトポートレート＝whiteBalance・filmicBloom・diffusion・filmicBokeh・cinematicLensAberrations / ダークホラー＝tonemappingColorGrading・noiseAndGrain・vignetting・globalFog / モノクロフィルム＝grayscale・contrast・noiseAndGrain・vignetting・filmicLetterBox / レトロVHS＝tonemappingColorGrading・noiseAndGrain・analogGlitch・vignetting / 夕焼け＝tonemappingColorGrading・whiteBalance・sunShafts・cinematicLensAberrations / 絵画風＝tonemappingColorGrading・diffusion・kuwahara・cinematicLensAberrations。気づいた点: filmicLetterBox の帯が見えない（プリセットの `position` が 0.1・0.08 と小さい）、ビネット（`intensity` 0.45）は白い壁の部屋ではほとんど分からない、sunShafts は太陽が画面に無く見えない、ダークホラーは名前ほど暗くない（判断待ち）。「デフォルト」へ戻すと `lastEnqueuedFrame` が止まり、カメラは `depthTextureMode` None・`requiresDepthTexture` false のまま（x-e）。スクリーンショットは `C:/Users/kidon/.claude/plugins/data/crc3d3-devbridge-crc3d3-devbridge/screenshots/` の capture-1795954986896〜1795955044148 の 9 枚 |
+| 5 文書 | 完了 | 76fe372 | `README.md` を新しく書いた（導入・`HideManagerGameObject`・使い方・プリセット・SceneCapture の取り込み・ゲーム標準エフェクト無効化・カスタムテクスチャ・収録エフェクト・COM3D2 版との違いと既知の問題・ライセンス・開発者向け）。`LICENSE` は参照元と同じ MIT。`THIRD-PARTY-NOTICES.md` に SceneCapture の取り込みと自前のバンドル `crcposteffects` を足した。`docs/crc-porting-notes.md` の申し送り 5 節を「済」にした。README に書いた画面の名前（「手前の比率」「UI 倍率 %」「コピー」「ペースト」「キャラと背景を別々に設定」）はコードと照らした。ビルド警告 0・テスト 114 件 |
+| 6 最終確認 | 完了 | （このコミット） | ビルド警告 0、テスト 120 件。code-review（両側とも codex-review）: 機能面 REQUEST CHANGES（MID 2・LOW 1）、可読性 APPROVE WITH COMMENTS（MID 1・LOW 3）。取り込み 6 件・却下 1 件（裁定に記録）。実機（DLL fcb0f513…、スロット 0）: 2-m 6 項目とも、ゲーム役で ON にした対象が項目を立てると false、下ろすと元の値（ON）に戻る。2-n 全項目を立てたまま `gameEffect` OFF・`effectsEnabled = false`・`RestoreAll` のどれでも `1,0,1,0,0,0,0\|vb=True`（止める前）に戻る。3-m 試験用 XML 4 つ＋`.txt` で一覧は XML の 4 つ、1 つ目（`bloomIntensity` NaN・`quality` 7 を含む）はセピアとブルームだけ ON・`threshold` 0.5・`intensity` と `highQuality` は既定のままで警告 1 行に両方が出て `dirty` が立つ、`<Effects>` 無し・空は true で `dirty` 変わらず、壊れた XML は false と 2 行、消したファイルは false と警告、プリセットのフォルダは 9 本のまま。ゴール 6 項目: (1) 各カテゴリから 1 つずつ（コントラスト・ブルーム・チルトシフト・輪郭検出・ノイズ・ビネット・フォグ・レターボックス）ON にして画面に出て例外なし【実機】、GUI の操作は手での確認待ち (2) `config` を変えると `dirty` が立ち、保存した `PostEffects.xml` を再起動後に読める【実機】、自動保存の条件（マウスの左ボタンを離したとき）は手での確認待ち。試験用プリセットを保存し起動時プリセットにして再起動すると値が戻り、値を変えて読み直しても戻る【実機】。試験用のプリセットは消し、起動時プリセットは「デフォルト」へ戻した (3) 参照元の同梱プリセット（ダークホラー）を別名で写して読める、例外なし、後で消した【実機】 (4) 3-m【実機】 (5) 2-m・2-n【実機】、フォトモードとの併用は判断待ち (6) 全 OFF で `lastEnqueuedFrame` が止まり、カメラは `depthTextureMode` None・`requiresDepthTexture` false、内蔵エフェクトは元の値【実機】。プラグイン由来の例外は無し |
+
+計画 1 の Task は全 8 件完了（最終コミット b69c15b）。計画 2 の Task は全 7 件完了（最終コミット 1548d37）。計画 3 の Task は全 7 件完了（最終コミット 43b751f）。計画 4 の Task は全 3 件完了（最終コミット 4c910d2）。計画 5 の Task は全 10 件完了（最終コミット 0a7b43a。Task 9・10 の記録は bcda17d・0a7b43a、光の筋の調査は ce8fa38）。計画 6 の Task は全 6 件完了（最終コミットは Task 6 のコミット）。
+
+## エフェクト一覧
+
+参照元 `PostEffectManager.Init` の全登録 49 件（登録順）。振り分けは `docs/roadmap.md` の規則と、計画 2 冒頭の「迷ったものの扱い」に従う。
+
+| ID | 表示名 | カテゴリ | 担当計画 | 状態 |
+|---|---|---|---|---|
+| `sepia` | セピア | ColorTone | 1 | 完了 |
+| `grayscale` | グレースケール | ColorTone | 2 | 完了 |
+| `contrast` | コントラスト | ColorTone | 2 | 完了 |
+| `colorCorrectionCurves` | 色補正 | ColorTone | 3 | 完了 |
+| `ramp` | グラデーション | ColorTone | 2 | 完了 |
+| `colorCorrectionLut` | LUT 色補正 | ColorTone | 2 | 完了 |
+| `tonemappingColorGrading` | トーンマッピング | ColorTone | 2 | 完了 |
+| `whiteBalance` | ホワイトバランス | ColorTone | 1 | 完了 |
+| `paraffin` | パラフィン | ColorTone | 4 | 完了 |
+| `gtToneMap` | GTトーンマップ | ColorTone | 1 | 完了 |
+| `bloom` | ブルーム | Bloom | 2 | 完了 |
+| `cinematicBloom` | シネマティックブルーム | Bloom | 2 | 完了 |
+| `filmicBloom` | フィルミックブルーム | Bloom | 2 | 完了 |
+| `streak` | 光条 | Bloom | 2 | 完了 |
+| `sunShafts` | 光芒 | Bloom | 3 | 完了 |
+| `lightShafts` | 光の筋 | Bloom | 5 | 完了 |
+| `diffusion` | ディフュージョン | Bloom | 2 | 完了 |
+| `depthOfField` | 被写界深度 | Dof | 3 | 完了 |
+| `bokeh` | ボケ (物理) | Dof | 3 | 完了 |
+| `filmicBokeh` | フィルミックボケ | Dof | 3 | 完了 |
+| `cinematicDepthOfField` | シネマティック被写界深度 | Dof | 3 | 完了 |
+| `blur` | ブラー | Dof | 2 | 完了 |
+| `tiltShiftHdr` | チルトシフト | Dof | 2 | 完了 |
+| `radialBlur` | ラジアルブラー | Dof | 2 | 完了 |
+| `filmicMedianFilter` | メディアンフィルタ | Dof | 2 | 完了 |
+| `edgeDetect` | 輪郭検出 | EdgeLine | 3 | 完了 |
+| `outlineColor` | 輪郭の色にじみ | EdgeLine | 5 | 完了 |
+| `crease` | 折り目 | EdgeLine | 3 | 完了 |
+| `isoline` | 等高線 | EdgeLine | 3 | 完了 |
+| `halftone` | ハーフトーン | EdgeLine | 2 | 完了 |
+| `kuwahara` | 油絵風 | EdgeLine | 2 | 完了 |
+| `noiseAndGrain` | ノイズ/グレイン | Noise | 2 | 完了 |
+| `analogGlitch` | アナログノイズ | Noise | 2 | 完了 |
+| `digitalGlitch` | デジタルノイズ | Noise | 2 | 完了 |
+| `fisheye` | 魚眼レンズ | Lens | 2 | 完了 |
+| `cinematicLensAberrations` | レンズ収差 | Lens | 2 | 完了 |
+| `vignetting` | ビネット | Lens | 1 | 完了 |
+| `globalFog` | フォグ | Fog | 3 | 完了 |
+| `stylisticFog` | スタイリッシュフォグ | Fog | 3 | 完了 |
+| `obscurance` | 環境遮蔽 | Fog | 3 | 完了 |
+| `distanceFog` | 距離フォグ | Fog | 4 | 完了 |
+| `gameEffect` | ゲーム標準エフェクト無効化 | Other | 6 | 完了 |
+| `motionBlur` | モーションブラー | Other | 2 | 完了 |
+| `antialiasing` | アンチエイリアス | Other | 2 | 完了 |
+| `filmicLetterBox` | レターボックス | Other | 2 | 完了 |
+| `screenOverlay` | オーバーレイ | Other | 2 | 完了 |
+| `casSharpen` | シャープネス | Other | 1 | 完了 |
+| `maidHide` | メイド非表示 | Other | 5 | 完了 |
+| `rimlight` | リムライト | Other | 4 | 完了 |
+
+## 裁定
+
+計画や設計書が答えていなかったこと・計画が実際と合わなかったことを、自分で決めたときに 1 行ずつ書く（日付 / 計画と Task / 決めたことと理由）。
+後の作業はこの裁定に従う。
+
+- 2026-11-29 / 全体 / 公開前提で進める（ユーザー回答）。逆コンパイル結果をソースとして取り込まない
+- 2026-11-29 / 全体 / 実機確認のためのゲームの終了・再起動は確認なしで行う（ユーザー回答）。計画 1 の「最初の終了前に 1 回確認する」は不要になった
+- 2026-11-29 / 計画 1 Task 1 / `assets/PostEffects/Images/` は File Structure の Overlay・Ramp だけでなく参照元の Images 全体（Bokeh・LensDirt・LUTs を含む）を複製した。Step 3 の「Images を複製」に従い、後の計画のエフェクトが使う画像を先に揃えるため
+- 2026-11-29 / 計画 1 Task 1 / BepInEx の GUID 定数は `PluginInfo.PluginGuid` として足し、`[BepInPlugin]` の名前には `PluginFullName` を渡した。ログ表記を DLL 名と揃えるため
+- 2026-11-29 / 計画 1 Task 2 / ログの出力先は計画の `logSink / warnSink / errorSink` を新設せず、参照元 `MTEUtils` に既にある `logOutput`（`Action<LogLevel, string, Exception>`）を使い、既定を何もしないに変えた。同じ目的の口が既にあり、例外オブジェクトもそのまま渡せるため
+- 2026-11-29 / 計画 1 Task 2 / `GUICache` という型は参照元に無い（`GUICache.cs` が `FloatFieldCache` などを定義している）。`GUICache.cs` を複製して Produces を満たしたものとする
+- 2026-11-29 / 計画 1 Task 2 / `Extensions.cs` は複製した GUI 基盤のビルドに不要だったので持ち込んでいない。後の Task でプラグイン本体が使う拡張メソッドが足りなくなったら、その時点で必要なメンバーだけ複製する
+- 2026-11-29 / 計画 1 Task 2 / `MTEUtils.GetReadyMaidList` は `GameMain.CharacterManager.allCharaList` から `boMAN` を除いて作る。参照元の GetMaid / GetStockMaid がメイドだけを返すのに合わせた
+- 2026-11-29 / 計画 1 Task 3 / テストは NuGet の `UnityEngine.Modules` ではなく、ゲーム同梱の `UnityEngine.CoreModule.dll`・`UnityEngine.InputLegacyModule.dll` を参照する。NuGet 版はメソッド本体の無い参照用アセンブリで、`Color` のコンストラクターと XmlSerializer の `Color` 解析が実行時に NullReferenceException になった。このためテスト実行にも `-p:GameDir="D:\CRC 3D 3"`（または `GAME_DIR`）が要る。CLAUDE.md と計画 1 の Global Constraints のコマンドを書き換えた
+- 2026-11-29 / 計画 1 Task 3 / `MTEUtils` を partial にし、ゲーム本体の型に触る `IsBodyReady`・`GetReadyMaidList` を `MTEUtils.Game.cs` へ分けた。`KeyBind.cs` が `MTEUtils.LogDebug` を使うため `MTEUtils.cs` をテストへリンクする必要があり、そのままでは Assembly-CSharp への依存を持ち込むため
+- 2026-11-29 / 計画 1 Task 3 / テストのキー設定の読み書きは、参照元に `SetKeyBind` / `GetKeyBindString` が無いので `config.keyBinds[...] = new KeyBind(...)` と `GetKeyName` で行う（計画の注記どおり）
+- 2026-11-29 / 計画 1 Task 3 / 設定ファイルが壊れていたときは、参照元と同じく起動時の保存で既定値の内容に上書きされる（読めなかった旨はエラーログに出る）
+- 2026-11-29 / 計画 1 Task 4 / タイトルのシーン名は COM3D2 と同じ `SceneTitle`（実機のビルド設定で確認）。`Plugin.TitleSceneName` の定数にした
+- 2026-11-29 / 計画 1 Task 4 / 入力遮断は、カメラを `CameraMain.inputEnabled`、ゲーム UI を uGUI の `EventSystem.enabled` で止める形へ直した。CRC に NGUI の `UICamera`・`GizmoRender` が無いため。ギズモのロックは削除した。詳細は `docs/crc-porting-notes.md`
+- 2026-11-29 / 計画 1 Task 4 / 実機確認は、合成したキー・クリックがゲームの `Input` に届かないため、ウィンドウの開閉を eval（`Plugin.instance.isEnable = true`）、UI 倍率の変更を eval（`config.uiScale`）で代用した。カーソル位置は届くので、入力遮断はホバーで確認した
+- 2026-11-29 / 計画 1 Task 4 / 参照元の `PostEffectsPlugin` は `Plugin` に名前を変えた（計画の Produces どおり）。初期化が終わる前の `Update` / `LateUpdate` は何もしない（`_initialized`）。BepInEx では `Start` より前に別の MonoBehaviour から呼ばれうるため
+- 2026-11-29 / 計画 1 Task 4 / `PostEffectManager` から `CharacterMask.Tick` / `Release` の呼び出しも外した（`CharacterMask` は Task 5 で入るので、そこで戻す）
+- 2026-11-29 / 計画 1 Task 5 / 描画ホストの型（`EffectStage`・`LegacyEffectInvoker` など）の名前空間は、Effects と同じルートの `CRC3D3.PostEffects.Plugin` にした。計画は名前空間を指定していない
+- 2026-11-29 / 計画 1 Task 5 / 「キャラに適用しない」トグルは `EffectControllerBase.DrawExcludeCharactersToggle` にまとめ、`CharacterMask.isAvailable` が false の間は操作不可・「（未対応）」付きで描く。以後の controller もこれを使う
+- 2026-11-29 / 計画 1 Task 5 / `CharacterMask.Render` は先頭で `isAvailable` を見て戻る形にし、本体のコードは計画 5 のために残した
+- 2026-11-29 / 計画 1 Task 5 / 5-e の故障は、パス 0 が無いシェーダーを用意する手段が無いので `MarkFaulted` を直接呼んで作った（計画の代替手順どおり）
+- 2026-11-29 / 計画 1 Task 6 / ビネットのシェーダーは `Shader.Find` とゲーム標準コンポーネントの代わりに `imageeffects` バンドルから取る。CRC にどちらも無いため。ゲーム標準ビネットへの参照（`GameVignetting`・`SuppressGame`）は削除し、`gameEffectDisabled` は XML の項目だけ残した
+- 2026-11-29 / 計画 1 Task 6 / 6-c のシーン遷移は `CRC.GameSessionManager.ReturnToTitle("")` でタイトルへ戻し、セーブをロードし直して確かめた。CRC のメインカメラはシーンをまたいで同じインスタンスなので、カメラ差し替えの経路は実機では通らない
+- 2026-11-29 / 計画 1 Task 6 / 6-a で効果の見えにくいもの（ビネットの既定値、GT トーンマップ、ホワイトバランスの既定値 0）は、設定値を一時的に強めて効くことを確かめ、確認後に既定値へ戻した
+- 2026-11-29 / 計画 1 Task 7 / テストへリンクするため、5 種の `*Setting` クラスを `src/Effects/<名前>Setting.cs` へ分けた。`VignettingSetting` が `VignettingEffect.AberrationMode` を使うので、`VignettingEffect.cs` もテストへリンクする（ゲーム同梱の UnityEngine.CoreModule でコンパイルできる）
+- 2026-11-29 / 計画 1 Task 7 / `PresetManager.ApplySceneCaptureXml` は持ち込まない（SceneCapture の取り込みは計画 6）。`ApplyPresetXml` は読めない XML のとき設定を変えず false を返す形にした（参照元は先に dirty を立ててから例外で抜けていた）
+- 2026-11-29 / 計画 1 Task 7 / プリセットファイルは BOM 無しの UTF-8 で書く（参照元は FileStream に XmlSerializer で直接書いていた）。読込は StreamReader の BOM 判定に任せる
+- 2026-11-29 / 計画 1 Task 8 / code-review の取り込み: keyBind の値が欠けた・読めないときは既定キーを残す（空文字は明示の解除）、設定・プリセットは一時ファイルへ書いてから置き換える（`SafeFile`）、設定の dirty は保存に成功してから下ろす、存在しないプリセットの読込は false で現在の設定を変えない（起動時だけ固定プリセットへ落とす）、ビネットとキャラ除外の一時 RT を finally で返す（キャラ除外が使えない間は一時 RT を取らない）、カメラが差し替わったら前のコンポーネントを戻して手放す、プラグイン破棄時にウィンドウを閉じて入力遮断を解きエフェクトを戻す、CaptureFrom / ApplyTo の往復テストを足す、コメントの整理（可読性側 8 件）
+- 2026-11-29 / 計画 1 Task 8 / code-review の却下: GT トーンマップが作る Material を破棄しない点（LOW）。参照元由来で、CRC ではカメラが常駐しコンポーネントも 1 つのまま増えないため
+- 2026-11-29 / 計画 1 Task 8 / テストの並列実行で `LegacyEffectInvoker` の静的キャッシュが競合し `Get_SameType_ReturnsCachedEntry` が不定に落ちた。本体はメインスレッド専用なので、テスト側を `[Collection("LegacyEffectInvoker")]` で直列にした
+- 2026-11-29 / 計画 1 Task 8 / カメラ差し替え時の手放し（`ReleaseComponent`）とプラグイン破棄時の後始末は、CRC 実機ではその経路が起きないため実機で確かめていない
+- 2026-11-29 / 計画 1 Task 8 / 実機確認の途中で、こちらが起動していないゲーム（14:10 起動・セーブ読込済み）が動いていた。ユーザーに確認して終了の許可を得てから再起動した
+- 2026-11-29 / 計画 2 Task 1 / 参照元の登録は 49 件。計画 1: 5、計画 2: 25、計画 3: 12、計画 4: 3、計画 5: 3、計画 6: 1 に振り分けた（表は「エフェクト一覧」）。`filmicBokeh` は参照元がサブカメラと `RenderWithShader` を使うので規則上は計画 5 だが、設計書 5.3(4) が通常の深度テクスチャへ直す方針なので計画 3 に置く
+- 2026-11-29 / 計画 2 Task 1 / 旧 Standard Assets の 10 クラスは、すべて「自前実装」にする。Unity が配布した原本（Asset Store「Standard Assets for Unity 2018.4」）は Asset Store EULA（https://unity.com/legal/as-terms ）の対象で、ソースを単体で公開・再配布してよいと書いたものは見つからなかった。Unity が GitHub などでライセンス文付きでソースを公開している事実も確かめられなかった。自前実装は、参照元 controller が読み書きする公開フィールド名・列挙型の名前と値を合わせ、シェーダーは同梱バンドルのものを使う。原本を持たないので、`PostEffectsBase` のような基底クラスは持ち込まず、シェーダーの用意は `OnRenderImage` の中で（`ApplySetting` の後でも前でもよいように）行う
+  - 対象: GrayscaleEffect、ContrastEnhance、Fisheye、MotionBlur、NoiseAndGrain、TiltShiftHdr、BloomEffect（COM3D2 の Bloom）、ScreenOverlayEffect（同 ScreenOverlay）、AntialiasingAsPostEffect、BlurFx（同 Blur）
+- 2026-11-29 / 計画 2 Task 1 / `THIRD-PARTY-NOTICES.md` を作った。`kino`・`cinematic`（MIT）、`lightshafts`（Public domain）、`posteffects`（参照元のオリジナル、MIT）は出典と条件が同梱 License に書かれている。`imageeffects` と `filmic` は確かめられなかったので「ユーザーの判断待ち」に書き、実装は止めずに進める
+- 2026-11-29 / 計画 2 Task 2 / 6 クラスは `src/StandardAssets/` に自前で書いた。シェーダーのプロパティ名（`_RampOffset`・`offsets`・`intensity`・`threshold`・`_AccumOrig`・`_BlurSize`・`_BlurArea`・`_Noise*`・`_MidGrey`）は、実機の `Shader.GetPropertyName` とバンドル内の文字列で確かめた。マテリアルの用意と破棄は `ImageEffectMaterials` にまとめた
+- 2026-11-29 / 計画 2 Task 2 / `GrayscaleEffect` はランプ画像が無いと灰色一色になる（シェーダー既定の `grayscaleRamp` が実行時に解決されない）ので、`textureRamp` が null のときは黒→白の直線ランプを作って渡す
+- 2026-11-29 / 計画 2 Task 2 / `NoiseAndGrain` は DX11 版のグレイン（`dx11NoiseShader`）を持たない。参照元の controller が切り替えの GUI も XML の項目も持たないため。ノイズはタイル（64 px）ごとに乱数でずらした開始位置を texcoord0、タイル内の 0〜1 を texcoord1 に渡して GL で描く（逆に渡すとタイル状の大きな模様になった）
+- 2026-11-29 / 計画 2 Task 2 / `MotionBlur` の蓄積 RT は `ARGBHalf` にした。カメラの色バッファと同じ `RGB111110Float` では精度が足りず、カメラを動かした後に前の絵が薄く焼き付いたまま消えなかった
+- 2026-11-29 / 計画 2 Task 2 / `TiltShiftHdr.downsample` は 0〜4 に丸める（GUI の上限は 1。XML で大きな値を書かれても幅 0 の RT を取らないため）。`TiltShiftHdrSetting` が列挙型を使うので `TiltShiftHdr.cs` と `ImageEffectMaterials.cs` をテストへリンクした
+- 2026-11-29 / 計画 2 Task 2 / x-d は 6 種を同時に、5 フレームごとに ON/OFF する描画コールバックで 20 回繰り返した。1 回目の後から 10・20 回目まで RT・Material・Texture2D・Texture3D の数は変わらなかった。x-i のダウンサンプル最大は GUI 上限の 1 で確かめ、解像度は 800×450 へ変えて戻した
+- 2026-11-29 / 計画 2 Task 3 / `BloomEffect`（COM3D2 の内蔵 Bloom に当たるもの）は `src/StandardAssets/` に自前で書いた。公開フィールド・列挙型の名前と値は COM3D2.5 の `PostEffects_Dummy.Bloom` で確かめた。レンズフレアの縁を落とすマスク（`lensFlareVignetteMask`）はアセットが無いので null のまま（縁を落とさない）
+- 2026-11-29 / 計画 2 Task 3 / `BloomEffect` の `hdr = Auto` は、入力が `ARGBHalf`・`ARGBFloat` のときだけ HDR として扱う。CRC のカメラの `RGB111110Float` まで HDR に数えると加算合成になり、COM3D2 版のサンプル1でキャラが白飛びした
+- 2026-11-29 / 計画 2 Task 3 / `BloomController` の `canDisableGameEffect` と `gameEffectDisabled` の上書きは外した（XML の項目だけ残る。計画 6 で向け直す）。分離（`SeparatedBloomController`）は `CharacterMask.isAvailable` が true のときだけ行い、それまでは分離の設定が立っていても全体へ掛け、`SeparatedBloomEffect` も足さない。GUI のトグルは操作不可・「（未対応）」
+- 2026-11-29 / 計画 2 Task 3 / `BloomSeparationSetting` は `BloomSeparationSetting.cs` へ分けた。`DiffusionSetting` が使う列挙型は `DiffusionEffect` を partial にして `DiffusionEffect.BlendMode.cs` へ分け、テストへはそのファイルだけをリンクした（本体はキャラマスクに依存するため）。`BloomEffect.cs`・`FilmicBloomEffect.cs`・`StreakEffect.cs`・`StreakBlur.cs` は丸ごとリンクした
+- 2026-11-29 / 計画 2 Task 3 / `TextureFileCache` は読込とパスの処理を `LoadTexture` にまとめ、IO・権限・不正なパス文字の例外を捕まえて「読めなかった」扱いにした。エラーログは同じパスにつき 1 回（コントローラーごとにキャッシュを持つので、2 つのブルームが同じパスを指せば 2 回）
+- 2026-11-29 / 計画 2 Task 3 / `CinematicBloomEffect`・`FilmicBloomEffect`・`DiffusionEffect` の一時 RT は finally で返す形に直した（参照元は例外で漏れる形だった）
+- 2026-11-29 / 計画 2 Task 3 / 3-j の「不正なパス」は `bad|<>path?.png` で確かめた。x-d は 5 種を同時に 20 回 ON/OFF し、1 回目の後から数が変わらないことを確かめた
+- 2026-11-29 / 計画 2 Task 4 / `ColorCorrectionLutEffect` の LUT の差し替え検知を `ReferenceEquals` に直した。参照元の `!=` では、画像が読めなくなって `lutTexture` が null に変わっても、破棄済みの前の画像が Unity の == で null と等しくなり、前の LUT が残り続けた（4-j で見つけた）
+- 2026-11-29 / 計画 2 Task 4 / `RampSetting` が使う列挙型は `RampEffect` を partial にして `RampEffect.BlendMode.cs` へ分けた。`TonemappingColorGradingEffect.cs`・`FilmicMedianFilterEffect.cs`・`MTEUtils/CurveData.cs` はテストへ丸ごとリンクした
+- 2026-11-29 / 計画 2 Task 4 / `CinematicLensAberrationsEffect`・`FilmicMedianFilterEffect`・`TonemappingColorGradingEffect` の一時 RT は finally で返す形に直した
+- 2026-11-29 / 計画 2 Task 4 / サンプル「シネマティック」のレターボックスは帯の幅 0.12 で、天井の暗い部分に紛れて帯が見えにくい。既定の 0.25 では上下に帯が出ることを確かめた（値の意味は参照元と同じ）
+- 2026-11-29 / 計画 2 Task 5 / `ScreenOverlayEffect`（COM3D2 の ScreenOverlay に当たるもの）は `src/StandardAssets/` に自前で書いた。`OverlayBlendMode` の名前と並び（Additive・ScreenBlend・Multiply・Overlay・AlphaBlend）は `overlayshader` のパス番号と合わせ、`_UV_Transform`・`_Intensity`・`_Overlay` はバンドル内の文字列で確かめた。画像が無いときは素通し。上下の向きは上半分赤・下半分青の画像を Multiply で重ねて確かめた
+- 2026-11-29 / 計画 2 Task 5 / `ScreenOverlayController` から、COM3D2 のカメラのフェード（`CameraMain`）と連動させる処理とリフレクションを外した。CRC に同じフェードの口が無いため。単色を重ねる設定の列挙型は `ScreenOverlaySource.cs` へ分けてテストへリンクした
+- 2026-11-29 / 計画 2 Task 5 / `HalftoneSetting` が使う列挙型は `HalftoneEffect` を partial にして `HalftoneEffect.Mode.cs` へ分けた。`RadialBlurEffect` のキャラ除外は `CharacterMask.isAvailable` が true のときだけマスクを渡す
+- 2026-11-29 / 計画 2 Task 5 / 単色の AlphaBlend は、黒・強さ 0.5 では画面がほとんど暗くならず、0.9 で強く暗くなった（赤・0.7 は正しく色が付く）。シェーダー側のアルファの扱いによるもので、コンポーネントの状態（画素のアルファ 0.502、故障なし）は正しいので、そのままにした
+- 2026-11-29 / 計画 2 Task 5 / 5-j はオーバーレイ画像のパスを「無いファイル」「1 KB の乱数」「`bad|<>path?.png`」にして確かめた。どれも素通し・例外なし・ログはパスごとに 1 回。x-d は 6 種を同時に 20 回 ON/OFF し、1 回目の後から数が変わらなかった
+- 2026-11-29 / 計画 2 Task 6 / `AntialiasingAsPostEffect` と `BlurFx` は `src/StandardAssets/` に自前で書いた。列挙型 `AAMode`（7 方式）と `BlurFx.BlurType` の名前と並びは COM3D2.5 の型で確かめた。`AAMode` は参照元ではゲームのグローバル型なので、プラグインの名前空間に独立ファイル `AAMode.cs` として置き、テストへリンクした。参照元 controller の「ssaaShader が取れないと無効にする」処理は外した（自前の実装は選んだ方式のシェーダーが無ければ素通しにする）
+- 2026-11-29 / 計画 2 Task 6 / `BlurFx` の `SgxGauss` は、縦横に斜め 2 方向を足した 4 方向で半分の間隔ずつぼかす形にした（`StandardGauss` は縦横 2 方向）。元のシェーダーが無く、同じカーネルは作れないため、XML の値を読み捨てずに見た目の違いを残す形を選んだ。詳細と実測は `docs/crc-porting-notes.md`
+- 2026-11-29 / 計画 2 Task 6 / `BlurFx` のタップ間隔が 2 px を超えるときは複数回に分ける。最初の実装では `blurSize = 10`・`downsample = 0` で輪郭が何重にも写り、`blurSize` 3 より 10 の方が勾配が大きくなっていた（6-k で見つけた）
+- 2026-11-29 / 計画 2 Task 6 / 6-k の「COM3D2.5 の同じ設定との比較」はしていない。COM3D2.5 を起動しての比較は計画に手順が無く、見た目の種類（ガウス状のぼけ）は同じなので、判断待ちには書かない
+- 2026-11-29 / 計画 2 Task 7 / code-review の取り込み: `BlurFx.blurSize` を描画側で 0〜20 に丸める（NaN は 0。XML の極端な値で 1 フレームに数百万回 Blit しない）、`BloomEffect` のフレアのぼかし回数を 0〜10 に丸める、シネマティック／フィルミックブルームの縮小段数を短辺から決める上限で抑え開始サイズを 1 以上にする、`BlurFx`・`ContrastEnhance`・`DiffusionEffect` の一時 RT を try の中で取る、LUT の寸法を「幅 = 高さ²・高さ 2 以上」で厳密に確かめる（`ColorCorrectionLutEffect`・`TonemappingColorGradingEffect`）、`TextureFileCache` の失敗ログを報告済みのパス集合で 1 回にする（A→B→A で再び出さない）、往復テストで XML の属性（カーブのキー）も比べる（`AssertElementPreserved_DetectsChangedAttribute` を足してテストは 58 件）、コメントの整理 5 件
+- 2026-11-29 / 計画 2 Task 7 / code-review の却下: `BloomEffect.Blur`・`CinematicLensAberrationsEffect.SetupVignette`・`TonemappingColorGradingEffect` の目の順応・`StreakBlur` の、補助関数の途中で例外が出たときの一時 RT の回収（MID・確信度 中）。`GetTemporary` と `Blit` が実際に例外を出す条件が無く、通常の経路は x-d の 20 回 ON/OFF で漏れが無いことを確かめている。所有権の作り直しは大きく、後の 3 つは参照元の写し（未確認のまま見送り）。`TonemappingColorGradingEffect` の最小辺 1 で mipCount が 0 になる点も、カメラの色バッファでは起きないので見送った
+- 2026-11-29 / 計画 2 Task 7 / x-b の再確認で、シネマティックブルームとフィルミックブルームを同時に ON（半径 7）にすると天井が緑・照明が青のしみになった。単独ではどちらも正常で、Task 3 で記録した重ね掛けの現象と同じ（参照元と同じ式）
+- 2026-11-29 / 計画 2 Task 7 / `AssertElementPreserved_DetectsChangedAttribute` は、修正前の比較関数（属性を比べない）で失敗することを実行して確かめていない（修正前の関数は属性を一切見ないので、属性だけ違う要素で例外を出さないことはコードから明らか）
+- 2026-11-29 / 計画 3 の計画 / 設計書 5.3(2) の「深度を使うエフェクトが有効な間だけカメラの `requiresDepthTexture` を立てる」は、URP の `ScriptableRenderPass.ConfigureInput` でパス単位に頼む形へ読み替えた。カメラ設定を書き換えずに済み、全 OFF のフレームで戻し忘れが起きない。参照元の `depthTextureMode |=` も消す
+- 2026-11-29 / 計画 3 の計画 / `_CameraDepthNormalsTexture` は、URP の DepthNormals プリパス（CRC のキャラ用シェーダーが DepthNormals パスを持つか分からない）ではなく、深度から法線を復元する自作シェーダーで作る。シェーダーは新しいバンドル `crcposteffects` に入れ、このリポジトリの `unity/` から Unity 2022.3.62f2（導入済み）のバッチモードでビルドする
+- 2026-11-29 / 計画 3 の計画 / plan-review（Codex）の 11 件をすべて取り込んだ（遠平面の符号化、要求の解除経路、法線供給の失敗時の扱い、RT の所有期間、法線復元の不連続、投影行列の上下、シェーダー契約の確かめ方、SunShafts の遮蔽、パラメーターの意味の確認、保留時のテスト件数と再開条件）
+- 2026-11-29 / 計画 3 Task 1 / 不透明直後の段は `AfterRenderingSkybox + 1` で深度が読めたので、それに決めた（計画 1 の `AfterRenderingSkybox` ちょうどは試していない。URP の深度コピーは 201 なので、どちらでも順序は保たれるが、同じ値で並ぶ順に頼らない）
+- 2026-11-29 / 計画 3 Task 1 / 実機確認用に `LegacyEffectHost.debugForceOpaqueInput` / `debugForcePostInput` と `LegacyEffectPass.debugProbe`（すべて internal）を足した。計画 3 の Task 2 以降の確認でも使う。残すかは Task 7 で決める
+- 2026-11-29 / 計画 3 Task 1 / 5-e の「深度コピーが増えていない」は、Profiler の Recorder がリリースビルドで 0 を返して使えなかったので、`ScriptableRenderer.m_ActiveRenderPassQueue` をリフレクションで読んでパスの並びを比べた。CRC は深度を頼まなくても `DepthNormalOnlyPass` と `CopyDepthPass` を毎フレーム走らせていて、頼んでも並びは変わらなかった
+- 2026-11-29 / 計画 3 Task 1 / URP の `_CameraNormalsTexture`（ワールド空間法線）が毎フレームあると分かった。Task 2 では、計画どおり深度から復元する案と、この法線を旧来の形式へ変換する案を比べ、キャラが法線テクスチャに入っているかを見て選ぶ（入っていれば変換の方が法線が滑らかで、旧来の見た目に近い）
+- 2026-11-29 / 計画 3 Task 2 / 深度法線は計画どおり深度から復元する案にした。URP の `_CameraNormalsTexture` は壁・床が入っておらず使えなかった
+- 2026-11-29 / 計画 3 Task 2 / 背景（空・遠平面）の法線は、計画の `(0, 0, -1)` ではなく `(0, 0, 1)` にした。Unity のビュー空間はカメラが -Z を向くので、カメラの方を向く法線は +Z になる（計画の「カメラ向き」という意図のほう）。旧来の深度法線テクスチャの消去色 `(0.5, 0.5, 1, 1)` とも同じ
+- 2026-11-29 / 計画 3 Task 2 / 逆投影の `renderIntoTexture` は false に決めた。床・天井・左右の壁の法線と、画面上部・下部の深度が合っていた
+- 2026-11-29 / 計画 3 Task 2 / `DepthNormalsSupplier.Release` は `LegacyEffectHost.Prepare` の先頭（前のフレームの分を返す）と `Uninstall`（マテリアルも破棄する `ReleaseAll`）から呼ぶ。RT は `RenderTexture.GetTemporary` で取る（毎フレーム返して取り直すので、プールから同じものが返る）
+- 2026-11-29 / 計画 3 Task 2 / 実機確認で、デバッグ用に深度入力だけを立てたとき（エフェクトが 0 個、`debugProbe` も無し）にパスが `Execute` の先頭で戻り、深度法線が作られない不具合を見つけて直した（`requestedInput` が `None` でないときも続ける）
+- 2026-11-29 / 計画 3 Task 2 / 5-e は配備先の `crcposteffects` を一時的に別名にして確かめた。バンドルが無い旨と「法線を使うエフェクトを飛ばす」旨のログが 1 回ずつ出て、セピアは掛かり続け、プラグイン由来の例外は無かった。確認後に元の名前へ戻した（ハッシュ一致を確認）
+- 2026-11-29 / 計画 3 Task 3 / 参照元で 2 つのコントローラーに複製されていた「メイドの頭」探しを `MaidFocus.GetHeadTransform` にまとめた。CRC でも `maid.body0.trsHead`（`Bip01 Head`）が取れた。メイドの名前の表示は CRC に `fullNameJpStyle` が無いので `MaidFocus.GetDisplayName`（`status.lastName` と `firstName`）にした。`BaseStatus` を読むために本体の csproj に `WfSystem.Serialization.dll` の参照を足した
+- 2026-11-29 / 計画 3 Task 3 / 4 種の公開の列挙型は `<名前>Effect.Enums.cs`（partial）へ分け、テストの csproj は `*Effect.Enums.cs` をまとめてリンクする形にした（以後の Task もこの名前で置く）
+- 2026-11-29 / 計画 3 Task 3 / 計画 Step 2 の「範囲外の整数値が XML から来たとき既定値として扱う」は不要と判断した。XML の列挙型は名前で書かれ、XmlSerializer は知らない名前で読込全体を失敗させる（プリセット全体が読めない扱いになり、設定は変わらない）ので、範囲外の整数値は入らない
+- 2026-11-29 / 計画 3 Task 3 / `stylisticFog` のランプ画像が読めないとき、参照元はシェーダーへ null を渡し、既定の灰色で画面全体（空も）が一様に曇った。読めないときはグラデーションの色で掛けるように直した（3-l で見つけた）
+- 2026-11-29 / 計画 3 Task 3 / `cinematicDepthOfField` の `supportsTextureBokeh`（DX11・コンピュートシェーダー）は CRC の実機で true
+- 2026-11-29 / 計画 3 Task 3 / 3-k は、今のセーブの場面ではメイドが画面に映らなかった（同じ部屋に居ない）。カメラをメイドの頭へ向けても床越しになるので、`bokeh` の visualize で「ピント面が頭の距離（16.8 m）に移り、手前が全部ピント外になる」ことで確かめた。`maidIndex = 99` は最後のメイドに丸まり、タイトル画面（メイド 0 人）ではピントの対象が null に戻って例外が無かった
+- 2026-11-29 / 計画 3 Task 3 / 半透明のプレイヤーの影（透けた男性）は深度に入らないので、ボケ・フォグでは背景と同じ距離として扱われる（ボケでは背景と一緒にぼける）
+- 2026-11-29 / 計画 3 Task 4 / `filmicBokeh` の `_DepthTex` は (b) にした。参照元のサブカメラが使う `SceneCapture/RenderDepthCutoutShader` を実機で既知の距離（1・10・100 m）の板に掛けて読むと `EncodeFloatRGBA(Linear01Depth)` だったので、同じ符号化を `_CameraDepthTexture` から作る `Hidden/CRC3D3/DepthForFilmicBokeh` を `crcposteffects` に足した。`filmicbokehshader` に一様な `_DepthTex` を渡して visualize を読むと、ピント 5 m で 5 m の深度だけが CoC 0（赤）になり、符号化が合っていることを確かめた
+- 2026-11-29 / 計画 3 Task 4 / `filmicBokeh` の背景（空・窓の外）の深度は、参照元のサブカメラの黒（深度 0 = 最前面）ではなく最遠（`1 - 1/65025`）にした。最前面だと空が手前のボケとして前景に滲む。`_DepthTex` は `ARGB32`（`EncodeFloatRGBA` は 8bit 4 チャンネル用）
+- 2026-11-29 / 計画 3 Task 4 / `edgeDetect.depthInput` は参照元 `SetCameraFlag` と同じ分け方。実機でモードを 5 フレームごとに切り替え、次のフレームから `DepthNormals`（Triangle・RobertsCross）/ `Depth`（Sobel 2 種）/ `None`（輝度・色 3 種）に変わり、深度法線は前の 2 種のときだけ作られた
+- 2026-11-29 / 計画 3 Task 4 / `obscurance.depthInput` は遮蔽の元によらず `DepthNormals`。CRC は Forward なので `GBuffer` も深度法線へ落ち、実機でも AO が掛かった。キャラ除外は `CharacterMask.isAvailable` が false の間は行わない（参照元のまま `CharacterMask.Render` を呼ぶが何も描かない）。一時 RT は finally で返す形に直した
+- 2026-11-29 / 計画 3 Task 4 / `filmicBokeh` の六角形ボケは CRC では円形で描く（ログは 1 回、GUI は「六角形ボケ（未対応）」）。参照元のパス 27（縦）が実機で NaN を出し画面が黒くなった。参照元どおり縦と斜めを同じ RT に描く形が DX11 で入力と出力の重なりになることも直したが、縦のパス単体で NaN なので、足りないのは描き方ではなくシェーダー側の値と思われる。`_TexelSize`・`_DefValue`・`_PrefilterOffs`・`_SampleScale`・`_Stretch`・`_Middle` を足しても NaN のままだった
+- 2026-11-29 / 計画 3 Task 5 / 4 クラスは `src/StandardAssets/` に自前で書いた。公開フィールド・列挙型の名前と並びは COM3D2.5 の `PostEffects_Dummy.GlobalFog`・`ColorCorrectionMode` と `Assembly-UnityScript-firstpass` の `SunShafts`・`Crease`・`SunShaftsResolution`・`ShaftsScreenBlendMode` で確かめた。`GlobalFog.FogMode` は partial の `GlobalFog.FogMode.cs` に、`SunShafts` の列挙型は `SunShaftsEnums.cs` に置いてテストへリンクした
+- 2026-11-29 / 計画 3 Task 5 / `imageeffects` の `Hidden/GlobalFog` は、Unity 5 以降の形（`_HeightParams`・`_DistanceParams`・`_SceneFogMode`・`_SceneFogParams`、3 パス）だった。COM3D2 版の `FogMode` 4 種はこう当てた: `Distance` → 距離だけのパス、`AbsoluteY` → 高さだけ、`AbsoluteYAndDistance`・`RelativeYAndDistance` → 両方（`Relative` はフォグ面をカメラの高さ + `height` に置く）。密度は指数フォグで `globalDensity × 0.01`（1 m あたり）、高さの密度は `1 / heightScale`、`startDistance` は距離の始まり。空（遠端）にも掛ける。COM3D2 版と見た目がどこまで合うかは比べられていない
+- 2026-11-29 / 計画 3 Task 5 / `Hidden/GlobalFog` はフォグの色を組み込みの `unity_FogColor` から読み、マテリアルの値は効かなかった（実機で `_FogColor`・`unity_FogColor` をマテリアルに入れても変わらず、グローバルだけが効いた）。描画の間だけグローバルを `globalFogColor` に差し替え、finally で戻す。全 OFF 後にグローバルが `RenderSettings.fogColor` と同じに戻っていることを確かめた。`[ImageEffectOpaque]` で不透明直後の段に置き、透けたプレイヤーには掛からない
+- 2026-11-29 / 計画 3 Task 5 / `Hidden/SunShaftsComposite` も Unity 5 以降の形（`_SunThreshold` を持つ）で、COM3D2 版の `useSkyBoxAlpha` に当たる値が無い。`_SunThreshold = 1 - useSkyBoxAlpha`（灰色）として渡し、大きいほど暗い空も光芒の元になるようにした。`depthInput` は常に `Depth`。`useDepthTexture = true` は深度で遠端（空）だけを元にし、`false` は参照元どおり `GL.ClearWithSkybox` で描いた空の色と画面の色が近い画素を元にする（URP でも描け、光芒の出方が変わった）。4 通り（深度の ON/OFF × `useSkyBoxAlpha` 0.75 / 1）で光芒の出方が変わることを確かめた
+- 2026-11-29 / 計画 3 Task 5 / `SunShaftsController` のメインライトは CRC の `GameMain.MainLight`（static、`LightMain`。`MainDirectionalLight`）にした。無効なら `RenderSettings.sun`、それも無ければ参照元どおり `sunPosX/Y/Z` の固定位置（計画の「カメラの前方上」ではなく、参照元の手動位置と同じ扱いにした）。今のセーブの朝の太陽はカメラの後ろにあり、ビューポートの z が負なので光芒を出さない（参照元と同じ）
+- 2026-11-29 / 計画 3 Task 5 / `ColorCorrectionCurvesController` の「深度補正中は selective のシェーダー欄に curves のシェーダーを入れる」回避策は外し、各欄にバンドルの 3 シェーダーを入れた。深度補正と選択的色補正が両方 true のときは、エフェクト側でも深度補正を優先する（実機で、両方 ON にすると選択的色補正が消えることを確かめた）。`mode` は描画に使わない（旧 Standard Assets と同じ）
+- 2026-11-29 / 計画 3 Task 5 / x-i で値を極端にした場合: `crease.intensity = 100` は画面が黒くなる（段差の差に 100 倍が掛かるため。`softness` は 0〜8、`radialBlurIterations` は 1〜4 に丸めている）。`colorCorrectionCurves.saturation = 100` と最大のフォグを重ねると画面中央に十字の境目が見えた。普通の値では出ない
+- 2026-11-29 / 計画 3 Task 6 / `DepthOfFieldScatter` は `src/StandardAssets/` に自前で書いた。COM3D2 版の既定値 `aperture = 11.5` から、旧 Standard Assets の Unity 4 の形（`_CurveParams.z = aperture / 10`）として書いた。列挙型は `[XmlType("DofBlurType")]`・`[XmlType("DofBlurSampleCount")]`（`BlurFx.BlurType` と XML 型名が衝突するため）。使うパスと値は `docs/crc-porting-notes.md` の表のとおり
+- 2026-11-29 / 計画 3 Task 6 / CoC は色のアルファに書くが、CRC のカメラの色（`RGB111110Float`）はアルファを持たない。入力を `ARGBHalf` の一時 RT へ写してから、その RT で CoC を書き、ぼかし・合成する
+- 2026-11-29 / 計画 3 Task 6 / DX11 のボケは実機で作れた（`supportsComputeShaders = true`、`graphicsShaderLevel = 50`）。`ComputeBuffer`（Append、90000 粒 × 28 バイト）と間接描画の引数は DX11 で初めて描くときに作り、`OnDisable` で解放する。ON/OFF 21 回で毎回解放されていた（OFF 後に `IsValid()` が false）。ボケ画像が無いとシェーダー既定の白で四角い粒になる（参照元と同じ）
+- 2026-11-29 / 計画 3 Task 6 / ボケ画像のパスは `UserDataPath`（プラグインのフォルダ）からの相対。同梱画像は `PostEffects/Images/Bokeh/HexShape.png` と書く
+- 2026-11-29 / 計画 3 Task 7 / code-review の取り込み（機能面 6 件）: (1) 色補正カーブの適用済みキャッシュに適用先コンポーネントを含めた（カメラが替わると新しいコンポーネントが直線カーブのままだった。実機でコンポーネントを作り直し、カーブが入ることを確かめた）(2) `cinematicDepthOfField` のピント範囲に最小幅 0.1 m を設けた（GUI で近景と遠景の境界を同じにし減衰を 0 にすると 0 / 0 で NaN。参照元由来だが GUI で届く）(3) 深度法線の RT を `RenderTextureReadWrite.Linear` にした（CRC は Gamma なので今は差が出ないが、Linear 色空間で深度の精度が崩れる）(4) `cinematicDepthOfField` の一時 RT の返却と UAV の解除を finally にした (5)(6) `bokeh` の一時 RT を finally で返し、入力 RT の `filterMode` を戻す（描画ホストは同じ RT を次のエフェクトの入力に使い回す）
+- 2026-11-29 / 計画 3 Task 7 / code-review の取り込み（可読性 6 件）: 実装と食い違うコメント（不透明直後のイベント値の理由、色補正のシェーダー欄の取り合い、フィルミックボケの六角形）を直し、手順を述べる関数内コメントを消した。色補正の復元時の「カーブが欠けていたら焼かない」ガードは、自前の `UpdateParameters` が null を直線として扱うので外した
+- 2026-11-29 / 計画 3 Task 7 / `LegacyEffectHost.debugForceOpaqueInput`・`debugForcePostInput` と `LegacyEffectPass.debugProbe` は残す。internal で、既定（None・null）のときは描画にも入力要求にも影響しない。計画 3 の実機確認（深度の符号化・シェーダーの数値確認）で使い、計画 4 以降の確かめにも要る
+- 2026-11-29 / 計画 4 計画作成 / 計画 3 の Task 表は計画 3 の計画書と git log（c67fff7〜43b751f）に残っているので、台帳の Task 表は計画 4 のものに置き換えた
+- 2026-11-29 / 計画 4 計画作成 / 設計書 5.3(3) の「同じ CommandBuffer を対応する RenderPassEvent のパスから実行する」は、Hub の段コンポーネント（`[ImageEffectOpaque]` の有無で 2 種）から即時 `Graphics.Blit` する形に読み替えた。計画 1〜3 の描画ホストと同じ経路で、深度入力の申告・故障扱い・並び順をそのまま使える。CommandBuffer を残すと、描画ホストと別の経路で深度入力と有効判定を持つことになる
+- 2026-11-29 / 計画 4 計画作成 / plan-review（codex-review）の 8 件はすべて取り込んだ（資源の解放経路、純粋部分の別ファイル化、段の故障の解除、カメラ差し替え、DEBUG_VIEW を active なモデルからだけ集める、未対応マスクを GPU へは 0 で渡す、上限超えを有効データ数で 1 回だけ警告、往復テストの全フィールド比較とコピー/ペースト・GUI の確かめ方）
+- 2026-11-29 / 計画 4 Task 1 / Hub の頭部マスク（黒）は `Shader.SetGlobalTexture` ではなく PostEffect マテリアルの `SetTexture` で渡す。グローバルを書くと、ほかのシェーダーの `_HeadMaskTex` まで黒で上書きし続けることになる
+- 2026-11-29 / 計画 4 Task 1 / Hub のマテリアルは段ごとに最初の `Render` で作り、読込に失敗した段は資源を返すまで読み直さない（null を控える）。毎フレームのバンドル検索とエラーログを避けるため
+- 2026-11-29 / 計画 4 Task 1 / CRC はセーブの読み直しでメインカメラを差し替えない（`GetInstanceID` が同じで、Hub も同じものが残る）。カメラ差し替えの確かめは、Hub だけを `DestroyImmediate` → `PrepareAll()` で作り直す方法（x-m(2)）で代える
+- 2026-11-29 / 計画 4 Task 1 / Hub 系コントローラーの `Restore` は Hub を新しく付けない（`PostEffectHub.Find`）。`Apply` と `Prepare` だけが `GetOrAdd` を使う
+- 2026-11-29 / 計画 4 Task 2 / リムライトの既定は「キャラのみ（maskMode 2）・顔にかけない」だが、計画 5 でマスクを作るまでは画面全体に掛かる（計画 4 の Global Constraints の方針）。既定のまま有効にすると、部屋の壁や床の縁まで光る。計画 5 でキャラマスクが使えるようになれば、保存値のまま参照元と同じ見た目に戻る
+- 2026-11-29 / 計画 4 Task 2 / `RimlightEffectModel.needsHeadMask` は基底の仮想プロパティではなく、モデル側の公開プロパティとして残した（Task 1 で基底から外した。計画 5 で Hub が頭部マスクを作るときに基底へ戻す）
+- 2026-11-29 / 計画 4 Task 3 / code-review の取り込み（機能面）: (1) 法線を作れなかったフレームに、描画ホストが Hub の不透明直後の段を丸ごと飛ばし、法線の要らない距離フォグまで消えていた。段コンポーネントを `INormalsOptionalConsumer` にして描画ホストに飛ばさせず、Hub が `DepthNormalsSupplier.IsSupplied` を見て法線の要るモデル（リムライト）だけを外す (2) 故障の解除を「段が無効→有効」から「モデルが無効→有効」（`ActivationEdges`）に変えた。距離フォグが段を有効に保っている間は、リムライトの OFF→ON で故障が解けなかった (3) 判定（`HubStageInput.CanDraw`・`ActivationEdges`）を純粋なクラスに切り出してテストを 2 件足した
+- 2026-11-29 / 計画 4 Task 3 / code-review の却下: 「Hub とモデルの資源解放・有効データ選別の分岐もテストする」の残り。ComputeBuffer と Material は Unity の実行環境が要り、テストプロジェクトでは作れない。Task 1・2 と Task 3 の実機確認（x-d の IsValid・資源数、x-k の件数）で代えた
+- 2026-11-29 / 計画 4 Task 3 / code-review の取り込み（可読性）: Hub の処理を言い直していたコメント 2 行を消した
+- 2026-11-29 / 計画 5 の計画 / plan-review は 2 回。1 回目は「再設計が必要」（キャラの範囲の食い違い、輪郭マスクと光の筋の錐台に深度が無い）で、M1〜M3・I1〜I13 をすべて取り込んで書き直した。2 回目は「軽微な修正後に承認」で、N-M1（ライト視点の深度の near/far の渡し方）・N-I1〜N-I8 をすべて取り込んだ。却下は無し
+- 2026-11-29 / 計画 5 の計画 / 計画を書く前の実機調査: CRC のレイヤーは Charactor=6・Face=10。メイドの本体・顔・髪とプレイヤーの透けたシルエットはすべて 6。キャラのシェーダーは `MyURP/MyURPShader`・`MyURPOutlineShader`（後者は `Outline` パスを持つ）。`TBody.SlotID` と `GetSlot` は COM3D2.5 とほぼ同じ。今のスロット 0 ではメイドがカメラに映らない（メニューに「フィールド撮影モード」がある）。調査中にゲームのメニューが開いた（原因は未確認。保存には触れていない）
+- 2026-11-29 / 計画 5 Task 1 / キャラマスクの `ShaderTagId` は `UniversalForward` だけにする（キャラの本体を 1 回ずつ描け、輪郭の殻は入らない。参照元の置換シェーダーも本体だけを塗っていた）
+- 2026-11-29 / 計画 5 Task 1 / メイドが画面に映る場面を eval で作れなかった。Task 2〜6 のマスクの確認は、レイヤー 6 の透けたプレイヤーで行う（キャラの範囲は「レイヤー 6・10 の全員」なので、プレイヤーでマスクの経路は確かめられる）。メイドに固有の確認（頭部マスクの顔・髪、`maidHide` で消えること、前髪・顔の半透明のサブメッシュ）は、ユーザーにメイドが映るセーブを用意してもらうまで「途中」にする
+- 2026-11-29 / 計画 5 Task 1 / ゲームはプレイヤーの近くに居ないメイドを `forceRenderingOff` で隠している。`maidHide` の `OverrideTracker` は、`Apply` のときに今の値が自分の書いた値（true）と違えば、ゲームが書き換えたとみなして「元の値」をその値で更新する（ゲームがメイドを表示に戻したことを取りこぼさない）。ゲームが ON の間に true を書いた場合は区別できず、OFF の後に表示へ戻ることがある（その場所に居ないメイドなので画面にはまず映らない）。Task 7 のテストに `Apply_ObservedChange_UpdatesOriginal` を足す
+- 2026-11-29 / 計画 5 Task 1 / CRC の `DrawTransparentOutline` は半透明のキューの材質の輪郭も描くので、Task 8 の `SupportsOutline` から参照元の `renderQueue <= GeometryLast` の制限を外す
+- 2026-11-29 / 計画 5 Task 1 / `lightshafts/depth` は描く間だけ `_ProjectionParams` をライトの値にすれば使える（新しい深度シェーダーは書かない）。`colorfilter` には元のマテリアルの `_Color` を `MaterialPropertyBlock` で渡す
+- 2026-11-29 / 計画 5 Task 1 / 調査の操作は、メイド 1 人の `forceRenderingOff` を一時的に外す（戻した）、カメラを描画前のフックで置き直す（外した）まで行った。計画の「キャラの位置や SetActive は変えない」は守った。前回の回で開いたメニューは、ゲームの再起動で閉じた
+- 2026-11-29 / 計画 5 Task 2 / スロット 0 は一人称（`CrcMove.FPSCamera`）で、プレイヤーの体も `forceRenderingOff` で隠れていて、レイヤー 6 に映る物が無かった。マスクの確認は、カメラの前に一時的に置いた箱（レイヤー 6 にプレイヤーの透けたマテリアル（キュー 3990）、レイヤー 6 にメイドの不透明のマテリアル（2450）、レイヤー 0 に遮蔽物）で行い、終わったら消した。マスクは箱の位置だけ白、上下は画面と一致、1280×720 にすると RT も作り直されて位置が合った
+- 2026-11-29 / 計画 5 Task 2 / 遮蔽物の描画の `ShaderTagId` は `UniversalForward`・`UniversalForwardOnly`・`SRPDefaultUnlit`（背景はキャラ用シェーダー以外もありうるため）。キャラの白塗りは裁定どおり `UniversalForward` だけ。`Standard` シェーダーの物は URP が描かないので遮蔽物にも入らない
+- 2026-11-29 / 計画 5 Task 2 / 2-q: `includeOccluders` が true だと遮蔽物の後ろのキャラはマスクから抜け、false だと遮蔽物越しでも白。どちらもメインカメラのカリング結果を使うので、オクルージョンカリングで落ちたキャラは false でも入らない
+- 2026-11-29 / 計画 5 Task 5 / キャラマスクは上書きマテリアルで描くので、元のマテリアルの透明部分（アルファで抜いた髪の隙間や布の穴）もキャラとして白になる。参照元の置換シェーダー（`RenderWithShader(maskShader, "")`）も同じく抜きを見ないので、そのままにする
+- 2026-11-29 / 計画 5 Task 6 / 頭部マスクの投影は `GL.GetGPUProjectionMatrix(…, false)`。true では読み戻した頭部マスクが画面と上下逆になり、false で一致した。実機の確認は配備済みの DLL の値を eval で false にして行い、既定値を false に変えた後の DLL は配備していない（次に配備する Task の実機確認で一緒に見る）
+- 2026-11-29 / 計画 5 Task 7 / `maidHide` は参照元のカメラの `cullingMask` ではなく、女性キャラ（`!boMAN`）の Renderer の `forceRenderingOff` で隠す。CRC ではプレイヤーも Charactor レイヤーに居て、`cullingMask` では一緒に消えるため。影も消える（参照元の `cullingMask` も影を消していた）
+- 2026-11-29 / 計画 5 Task 7 / テスト件数は計画の 92 ではなく 93。計画 5 Task 1 の裁定で `Apply_ObservedChange_UpdatesOriginal` を足したため
+- 2026-11-29 / 計画 5 Task 8 / `CommandBuffer.SetViewProjectionMatrices` には `camera.projectionMatrix` をそのまま渡す。`GL.GetGPUProjectionMatrix` を通すと GPU 向けの変換が二重になり、深度の比較が逆になる（手前の物を奥の物が上書きした）。上下は渡し方によらず画面と一致した。Task 6 の頭部マスクも同じ誤りで、髪が手前の画素に顔の R が残っていたので直した（直した後、手前の髪の範囲は G だけになった）。Task 6 の裁定「投影は false」はこれで置き換える
+- 2026-11-29 / 計画 5 Task 8 / CRC の輪郭パス（`MyURPOutlineShader` の `Outline`）は、深度を写した RT へ描くと本体の内側が消え、縁の線だけが残る。参照元の `renderQueue <= GeometryLast` の制限は Task 1 の裁定どおり外し、輪郭パスがあり `_OutlineWidth > 0` の材質を描く。シェーダー名では絞らない
+- 2026-11-29 / 計画 5 Task 8 / `outlineColor` の登録位置は、計画の「`kuwahara` の後」ではなく参照元の配列どおり `edgeDetect` の後（計画に「位置は参照元の配列から写す」とあるため）。テスト件数は Task 7 で 1 件増えたため 94
+- 2026-11-29 / 計画 5 Task 9 / ライト視点の深度は参照元の `lightshafts/depth` ではなく、新しく書いた `LightShaftsDepthUrp`（`crcposteffects`）で描く。参照元のシェーダーは深度でクリップしないので、正射影（平行光源）では光源の後ろにある部屋のメッシュ（天井を含む 1 つの大きな Renderer）が手前に貼り付き、シャドウマップ全体が -1 になって筋が消えた（実機で、光源の 1 m 後ろの箱が -0.335 で書かれた）。新しいシェーダーは光源からの距離 / far を書き、near より手前と far より奥を捨てる。`_ProjectionParams` の差し替えは要らなくなった。描く Renderer は光源の視錐台と境界箱で間引く（色フィルターの参照元シェーダーにも同じ問題があるため）
+- 2026-11-29 / 計画 5 Task 9 / テスト件数は計画の 95 ではなく 96（Task 7 で 1 件増えたため）
+- 2026-11-29 / 計画 5 Task 10 / code-review で取り込んだもの: 光源の GameObject を作り直したときに減衰カーブとシャドウマップの判定をやり直す、`OverrideTracker` の `Apply` を対象を引数に取る形にしてラムダを毎フレーム作らない、壊れた Renderer の記録を捨てる `Prune` を足して maidHide から 300 フレームごとに呼ぶ（テスト `Prune_DropsDeadKeys_KeepsAliveOriginals` で 97 件）、maidHide の行リセットで ON を保つ、`sharedMaterials` を `GetSharedMaterials` と使い回しの List に替える（光の筋・頭部マスク・輪郭）、光の筋のカメラの視錐台の平面と錐台の頂点を使い回す、元の材質が壊れた色フィルター用の複製を捨てる、`_ZTest` を `CompareFunction` で書く、手順の説明だけのコメントを消し `CharacterMask` の要約を縮める
+- 2026-11-29 / 計画 6 Task 6 / テスト件数は計画の 110 ではなく 120（Task 2・3 の差分に加え、code-review で 6 件足したため）
+- 2026-11-29 / 計画 6 Task 6 / code-review で取り込んだもの: SceneCapture の数値で NaN・Infinity を読めない値として扱う、`BloomDef/quality`・`DepthOfFieldDef/blurType` は 0・1 以外を読めない値として扱う（どちらも未対応の項目として警告し既定値を保つ。テスト 6 件）、`GameEffectSuppressor.Sync` の毎フレームのラムダの割り当てとインターフェイス越しの列挙をやめる、`custom` の戻り値の契約を宣言に書く、`SceneCaptureImporter` の要約から実装の説明を外す、`GameEffectController.ResetSetting` の関数内コメントを宣言の要約へ移す。見送ったもの: 対応表の内部の名前を `nameof` にする指摘（LOW）は、表全体を書き換えることになり計画 6 の範囲外で、参照元と同じ文字列のままの方が見比べやすいため
+- 2026-11-29 / 計画 6 Task 3 / テスト件数は計画の 110 ではなく 114（Task 2 で 4 件多かったため。Task 3 の追加は計画どおり 7 件）。取り込みの行はプリセット画面の保存の行の下に置き、フォルダの XML をコンボボックスで選んで「取り込む」、「更新」で一覧を読み直す（一覧は毎フレームではなく、最初に開いたときと「更新」のときだけ読む）。参照元の `SceneCaptureImporter` は表の中身を変えず、関数内のコメントを規約の形に直した
+- 2026-11-29 / 計画 6 Task 2 / テスト件数は計画の 103 ではなく 107。`ShouldSuppress_RequiresControllerAndItem` を 4 件の `[Theory]` で書いたため（計画は 1 件と数えていた）
+- 2026-11-29 / 計画 6 Task 2 / 「ゲーム標準のブルームを無効化」のトグルは `gameEffect` の画面だけに出す。計画の Interfaces は「ブルームの画面と両方」としていたが、参照元もブルームの画面には出しておらず（`BloomController` に `DrawToggle` が無い）、参照元の GUI に合わせた。`canDisableGameEffect` の仕組みは使わず、`GameEffectController` が設定を直接読む（CRC ではプラグインのブルームとゲームのブルームが別物で、コントローラーを通す理由が無いため）
+- 2026-11-29 / 計画 6 Task 2 / `gameEffect` の登録位置は参照元どおり Other の先頭（`motionBlur` の前）。`OverrideTracker` に、記録の一部を元へ戻して外す `Release` を足した
+- 2026-11-29 / 計画 6 Task 1 / 内蔵エフェクトの止め方は計画どおり（実行時のインスタンスの `SetActive`・`Bloom.active`）で食い違いは無い。`bloom.gameEffectDisabled` の対象は `URPBloomEffect` 2 つ（`BloomEffect`・`EmissiveBloomEffect`）と Volume の `Bloom`。型名で探し、名前では探さない（2 つの `URPBloomEffect` をまとめて扱うため）。調べるときにゲームの `Assembly-CSharp` を逆コンパイルしてスクラッチに置いたが、読んだのは書き込む場面の型名・メソッド名だけで、ソースには取り込まない
+- 2026-11-29 / 計画 6 の計画 / plan-review は 1 回（軽微な修正後に承認）。M1（止めている間のゲームの同じ値の書き込みは区別できない）は既知の制約として契約とテストに書き、I1〜I9 もすべて取り込んだ。却下は無し
+- 2026-11-29 / 計画 5 Task 10 / code-review で見送ったもの: (1) maidHide を ON のまま読み直すとゲームが隠したメイドまで OFF で表示される件は、直し方を「ユーザーの判断待ち」で決めてもらう（記録済み）。(2) 半透明のキューのキャラ材質の輪郭は、本体の深度が無いので内側まで塗るおそれがある件は、メイドが映るまで確かめられない。8-m の前髪・顔の確認（判断待ち）で一緒に見る。内側が塗られたら、参照元どおり不透明のキューだけに戻す。(3) 色フィルター用の複製は、元の材質が生きていて使われなくなった分は残す（材質の数で頭打ちになり、OFF で全部消える）
+- 2026-11-30 / 計画外の追加（フォグとホワイトバランスを時間帯に合わせる、`docs/superpowers/plans/2026-11-30-time-of-day-fog-whitebalance.md`）/ スタイリッシュフォグの色の指定に「空に合わせる」、ホワイトバランスに「時間帯で変える」を足した。実機（スロット 0、12・16.5・17.5・22・2 時）でフォグ色が `RenderSettings.fogColor` と、色温度が重みから計算した値と一致した。時刻を早送りした負荷はフレーム時間に差が無く（16.67 ms）、GC は 16 秒で 1 回（グラデーションは 20 秒で 0 回）だったので、焼き直しの配列は使い回さない。ユーザーの「製品版風」は昼 0・朝夕 12・夜 −8 にした（最初の朝夕 20・夜 −15 はユーザーが強すぎると判断）。夜はほぼ黒のフォグが遠くの街灯や窓の明かりを沈めたので、「空に合わせる」に夜の濃さの倍率を足し、製品版風は 0.3 にした（22 時の画面で、遠くの建物の明るさがフォグなし 51.7・倍率 1 で 28.2・0.3 で 45.3）
+- 2026-11-30 / 計画外の追加（GitHub Release 用のスクリプト、`D:\CRC 3D 3\work\docs\superpowers\plans\2026-11-30-github-release-scripts.md`）/ `bump-version.bat`・`release.bat`・`deploy.bat` を足した。実体は `tools/release/` にあり、他の CRC プラグインと同じ内容で、違いは `config.ps1` だけ。バージョンは `src/PluginInfo.cs` と csproj の `<Version>` の両方を上げる（csproj を `0.1.0.0` に揃えた）。`release.bat` のテストは 156 件で、台帳の 143 件は計画 6 の後の追加（カーソル表示・時間帯のフォグとホワイトバランス）で増えた分が反映されていなかったので直した。2026-11-30 にユーザーの指示で v0.1.0.0 を GitHub Releases に公開した
+- 2026-11-30 / ユーザーの判断（判断待ちから移した）/ 同梱シェーダーバンドル `imageeffects`・`filmic` は、参照元と同じく同梱して配布する。作者が同じで、参照元がすでに同じ形で GitHub Releases に出しているため。v0.1.0.0 はこの形で公開済み
+- 2026-11-30 / ユーザーの判断（判断待ちから移した）/ README に「規約」の節を足し、参照元の KISS の MOD 規約を対象の製品名を CRC 3D 3 に替えて載せた。PR 先と問い合わせ先も参照元に合わせた
+- 2026-11-30 / 計画外の修正（キャラ除外マスクにフィールドのモブを含める）/ ユーザーの指摘「環境遮蔽がモブにも反映される」への対応。モブは BackGround レイヤーにいて、レイヤーだけを見るマスクから漏れていた。`CharacterMaskPass` で、キャラ用レイヤー以外かつ renderingLayerMask に 8（ゲームが Maid と NpcController の全レンダラーに立てる bit）を持つ不透明のレンダラーも白で描くようにした。マスクは共有なので、環境遮蔽以外の「キャラに適用しない」にも効く。輪郭の色にじみ（`OutlineColorEffect.IsDrawable`）はレイヤーで判定したままで、モブには効かない。実機（DLL 2330ce3e…、スロット 0）: カメラを男性モブの前に置いてマスク RT を読むとモブの形が白く、背景は黒。強度 3 で「キャラに適用しない」をオフにするとモブの顔・髪の下・服のしわが暗くなり、オンで消えた。プラグイン由来の例外は無し。テスト 156 件。code-review は両側とも codex-review で APPROVE（指摘 0 件）
+- 2026-11-30 / 計画外の修正（Alt+P でゲームの P も反応する）/ ユーザーの指摘「Alt+P 押したときに、ゲーム内の P が反応してしまう」への対応。ゲームは `CRC.InputManager.GetKeyDown(VirtualKeyCode.OpenStatusUI)` で修飾キーを見ずに P を読んでいた。`GameHotkeyGuard` が `InputManager` の `GetKey`・`GetKeyDown`・`GetKeyUp` に Harmony の prefix を当て、プラグインのキー設定と同じキー・同じ修飾キーが押されている間だけ false を返す（Alt 無しの P は届く）。パッチに失敗したら外して遮断なしで動く。同じ修正を CRC3D3.FieldTweaks（Alt+M と地図）にも入れた。テスト 162 件（6 件追加）。実機（DLL 4122d478…、スロット 0）: 3 メソッドに両プラグインの prefix が並ぶ。Alt を押していない状態の Alt+P 設定では止めず、設定を一時的に P にするとステータス画面だけ止まり地図は止まらない（戻した）。呼び出し元がパッチ済みメソッドを通ることを計測用の postfix で確認（後で外した）。プラグイン由来のログ無し。実際に Alt+P を押す確認は、合成入力が届かないのでユーザーの手で。code-review（両側とも codex-review）: 機能面 APPROVE WITH COMMENTS（MID 1: パッチ失敗で初期化が止まる → 取り込み）、可読性 APPROVE。FieldTweaks 側のレビューの LOW 2 件（修飾キーを読む前にキーを比べる・失敗フラグの名前）もこちらに合わせた
+- 2026-11-30 / 計画外の追加（環境遮蔽の「水に適用しない」、`docs/superpowers/plans/2026-11-30-ao-exclude-water.md`）/ ユーザーの指摘「AO が噴水の水にも反映される」への対応。噴水の水しぶき（`ParticleWater_*`）はキュー 2450 で深度を書くため AO が掛かっていた。名前に water を含みキュー 2000〜2500 の材質を、要求のある間だけキュー 2499 に移して印にし、`WaterMaskPass` がカリング結果から `overrideShader`（元の材質のアルファで抜く）で描き、カメラの深度と一致した画素だけをマスクにして遮蔽 RT から消す。要求が 2 フレーム途絶えたら、カメラの描画開始時の `WaterMask.Tick` でキューを戻す。ユーザーが FieldTweaks で水の深度を切る案と比べ、今の実装で仕上げると決めた（深度を切るとスカイボックスに塗られ、半透明キューへ移すとフォグや被写界深度が水を素通りするため）。`pluginEnabled=false` でも AO の描画は続くので、キューは移したまま（AO のコンポーネントを止めると戻る）。テスト 180 件（18 件追加）。実機（スロット 0、広場の噴水前、06:09）: マスクは水しぶきの形どおりで奥の地面は入らない。強度 4 で「水に適用しない」OFF だと水しぶきが灰色の塊、ON で消える。OFF・AO の OFF・AO のコンポーネントの停止（LateUpdate を止めた状態）で `ParticleWater_Jet` 2450・`crc_ShootingRangeGarden_Water_UVScroll` 2000 に戻り、ON で即座に 2499。新しく作った水の材質も 2 秒以内に 2499、キュー 3000 の水は変わらない。プラグイン由来のログ無し。水しぶきの根元の地面に薄い AO の縁が残る（深度を消すわけではないため）。キャラと水の両方を消す確認は、画面にキャラがいなかったのでしていない。code-review（両側とも codex-review）: 機能面 APPROVE WITH COMMENTS（MID 1: 印の付いた材質の複製が 2499 を引き継ぐと戻せない → 取り込み。複製元の元の値を、末尾の (Instance)・(Clone)・連番を除いた名前で引き取る。テスト 185 件）、可読性 APPROVE WITH COMMENTS（MID 1: シェーダーの許容差に名前 → 取り込み、LOW 1: 設定の説明を summary に → 取り込み）。作り直したバンドルで実機のマスクを再確認（約 99m 先の噴水も拾う）
+- 2026-11-30 / 計画外の修正（ブルームのキャラと背景の分離でキャラが白飛びする）/ ユーザーの指摘と要望「背景の光がキャラの上に重なるのをやめたい」への対応。分離描画は 2 つの結果を参照元の SeparatedBloom pass 1 で単純加算していて、キャラの画素に背景のブルームが加算で乗っていた（Screen 合成のブルームでも加算）。自前の `separatedbloomcompositeurp` で、キャラの画素はキャラ側の結果だけ、背景の画素は背景側の結果にキャラから外への光を本体と同じ合成（Screen なら background + characters * (1 - saturate(background))、それ以外は和）で重ねる。Screen かどうかは各 controller の `UsesScreenBlend`（Bloom は HDR でなく Screen 設定のとき、Filmic は blendMode が Screen のとき、Cinematic は false）。実機（スロット 0、受付のメイド、Bloom Screen 強度 2.14）: 分離 ON で背景のブルームを ON/OFF してもキャラの見た目が変わらず、分離 OFF ではキャラが白っぽい。プラグイン由来のエラー無し。テスト 185 件。code-review（両側とも codex-review）: 機能面 APPROVE WITH COMMENTS（MID 1: Filmic の Screen 以外のモードを加算で扱う → 見送り。従来の合成も加算で悪化ではなく、各モードの式は未確認）、可読性 APPROVE WITH COMMENTS（MID 1: シェーダーのコメントの理由 → 取り込み）
+
+## ユーザーの判断待ち
+
+自分では決められないことを書き、その項目を飛ばして他の作業を続ける。ここに項目があることは、作業を止める理由にならない。
+
+（形式: 日付 / 何を決めてほしいか / 選択肢とおすすめ / これが決まるまで止めている作業）
+
+- 2026-11-29 / 実際のキーボード・マウスでの確認をお願いしたい。(1) ゲーム中に `Alt+P` でウィンドウが開閉する (2) ウィンドウ上でのクリック・ドラッグ・ホイールでカメラが動かず、ウィンドウ裏のゲーム UI も押されない (3) 計画 6 で追加: ウィンドウを動かす・「既定」を押すなど設定を変えてマウスの左ボタンを離すと `BepInEx\config\PostEffects.xml` が書き換わる（Config の自動保存）。ゲーム標準エフェクト無効化と SceneCapture の取り込みの行の GUI 操作 / 合成入力がゲームに届かないため自動では確かめられない。おすすめは計画 1 の最後にまとめて確認していただくこと / 止めている作業は無い（Task 5 以降は eval で進める）
+
+- 2026-11-29 / メイドが画面に映る場面のセーブを用意していただきたい。計画 5（キャラマスク・頭部マスク・メイド非表示）の確認で、メイドの顔・髪・前髪にマスクが掛かるかを見る必要があるが、今のスロット 0 ではメイドがプレイヤーの近くに居らず、ゲームが描画を止めている（eval でカメラを動かしても映せなかった） / 選択肢: (a) メイドと同じ部屋に居る・会話中などメイドが画面に映る状態で、空いているスロット（例: 1）にセーブしていただく（おすすめ。こちらはロードだけ行う）(b) フィールド撮影モードでメイドを映す手順を教えていただく (c) メイドに固有の確認を省き、プレイヤーのシルエットで確かめた範囲で完了とする / 止めている作業: 計画 5 の Task 2〜7 のうちメイドに固有の確認項目（Task 2 の 2-o、Task 6 の 6-n・6-o、Task 7 の 7-m・7-n）。他の項目は進める
+
+- 2026-11-29 / `filmicBokeh` の六角形ボケ（`useHexBokeh`）が CRC で黒くなる件。参照元の `filmicbokehshader` のパス 27（縦）が、こちらで渡せる値をどう組んでも NaN を出す。COM3D2 版で六角形ボケが正しく出ていたか（参照元でも黒いなら元からの不具合）を確かめていただきたい / 選択肢: (a) 円形で描くまま「（未対応）」の表示を残す（おすすめ。今の状態）(b) 六角形ボケを MIT の実装で書き直す (c) COM3D2 版で出ていたなら、COM3D2.5 で実機の値を取り直して合わせる / 止めている作業は無い（`FilmicBokehEffect` の六角形の分岐は削った。戻すときは参照元の `useHexBokeh` の分岐と計画 3 Task 4 Step 2 を見る）
+- 2026-11-29 / `maidHide` を ON のままセーブを読み直すと、OFF にした後で、ゲームが隠していたメイド（その場に居ないメイド。スロット 0 では 140 個中 63 個）まで表示される。読み直しで Renderer が作り直され、ゲームが隠す前にこちらが先に `forceRenderingOff = true` を書くため、ゲームの書き込みと区別できない（ON/OFF・`effectsEnabled`・`RestoreAll` は、落ち着いた状態からなら全部元に戻る。もう一度読み直すと直る） / 選択肢: (a) 今のまま `forceRenderingOff` を使い、この制約を README に書く (b) 隠し方を `renderingLayerMask = 0` に変える（実機でプレイヤーのシルエットが消えることは確かめた。ゲームは場所の出来事ではこの値を書かないので取り違えが起きない。ただしゲームは読み込み時に 13・9 を入れており、影が消えるか・ライトのレイヤーへの影響はまだ見ていない。計画の「書き換えるのは forceRenderingOff だけ」を変えることになる）(c) ゲームが場所に応じて隠し直す処理を探して、OFF のときに呼ぶ。おすすめは (b)。実機で影とライトへの影響を確かめてから入れ替える / 止めている作業: 無い（Task 8 以降を進める。決まったら maidHide だけ直す）
+- 2026-11-29 / 平行光源の光の筋の見え方を、COM3D2.5 の参照元と見比べていただきたい。CRC では、光源の位置（光の箱の上の面）より上の画面にも筋の明るさが広がって見える（光源をカメラの 3 m 先・目の高さ +1 m・真下向き、箱 1.2×1.2×3 m、明るさ 1.2 で確かめた。箱の影は出る）。参照元でも同じ見え方なら問題ない / 選択肢: (a) 参照元で同じ設定を撮って見比べていただく（おすすめ）(b) このままにする / 止めている作業: 無い（Task 9 の残りと Task 10 は進める）
+- 2026-11-29 / 光の筋の `colored` の見え方も、参照元と見比べていただきたい。色の付いた板（赤、`cullingMask` から外す）を筋の中に置くと、板を通る筋は板の手前（光源側）も含めて暗い赤になり、白い背景の上ではほとんど見えない。色フィルターの RT は正しい（板の範囲 (0.5, 0, 0)、他は白）。シェーダーは参照元のバンドルのままなので同じ見え方のはずだが、確かめていない / 選択肢: (a) 参照元で色付きの板を置いて見比べていただく（おすすめ）(b) このままにする / 止めている作業: 無い
+- 2026-11-29 / スポットの光の筋が、カメラが光の錐台の near の面の高さに近いと出ない件を、参照元でも同じか確かめていただきたい。分かったこと: 効くのは `range` ではなく「錐台の奥行き方向でのカメラの位置」。光源をカメラの 3 m 先・目の高さ +1 m・真下向き（スポット角 30）にすると、near が 0.4 m・far 4 m なら全体が出る、near 0.4 m・far 10 m では床に近い下の方だけ出る、near 1 m（カメラと同じ高さ）なら far が 4 m でも 10 m でも何も出ない。光源を目の高さ +1.6 m に上げると `range` 10（near 1 m）でも出る。明るさを 5 倍にしても出ないので暗いのではない。シャドウマップは正しく（床で 0.267）、遮蔽物を 0 にしても出ないのでシャドウマップのせいでもない。シェーダーに渡す `_FrustumRays`・`_CameraPosLocal`・`_FrustumApex`・箱の大きさ・光源の画面位置を求める C# は参照元と一字一句同じ。残る原因はバンドルのシェーダー（錐台との交差の計算。ソースが無い）か、URP の `_CameraDepthTexture` との組み合わせ。既定の `range` 10・`spotNear` 0.1 では、光源が目の高さ +1 m 付近にあると出ない / 選択肢: (a) COM3D2.5 の参照元で同じ配置（光源を目の高さ +1 m、`range` 10、真下向き）を見ていただく。参照元でも出なければ元からの制約として README に書く（おすすめ）(b) 光の筋のシェーダーを、公開されている元の LightShafts（Robert Cupisz、Public domain）から書き直して原因を直す（大きな作業になる）(c) このままにする / 止めている作業: 無い（計画 6 を進める）
+
+- 2026-11-29 / 内蔵エフェクトを `gameEffect` で止めている間に、ゲームのフォトモードで同じ機能のフィルターを外すと（ゲームも false を書く）、プラグインはそれを区別できず、`gameEffect` を OFF にしたときに止める前の値（ブルームなら ON）へ戻す。フォトモードでフィルターを外した後もブルームが掛かったままになる / 選択肢: (a) 既知の制約として README に書く（おすすめ。フォトモードと併用したときだけ起き、フォトモードでもう一度付け外しすれば直る）(b) フォトモードの状態（`CrcMove.PhotoMode.Effect` のフィルター一覧）を読んで、外されたものは戻さない（ゲームの内部に依存する）/ 止めている作業: 無い
+
+- 2026-11-29 / 同梱サンプルプリセット 9 本の見た目を、COM3D2.5 の参照元と見比べていただきたい。CRC では 9 本とも破綻は無いが、(1) サイバーパンク・シネマティック・モノクロフィルムの filmicLetterBox の帯が見えない（`position` 0.1・0.08）、(2) ビネットが白い壁の部屋ではほとんど分からない、(3) ダークホラーが名前ほど暗くない。シェーダーと値は参照元のままなので、同じ見え方のはず / 選択肢: (a) 参照元で同じプリセットを掛けて見比べていただく（おすすめ）(b) このままにする / 止めている作業: 無い。スクリーンショットは `C:/Users/kidon/.claude/plugins/data/crc3d3-devbridge-crc3d3-devbridge/screenshots/` の capture-1795954986896（サイバーパンク）〜1795955044148（絵画風）
+
+## 行き詰まりの記録
+
+同じ Step で 2 回続けて失敗したら、試したこと・出力・次に試すことをここへ書く。
+同じ Step で 3 回失敗したら、その Task を「保留」にして理由を書き、依存しない次の Task へ進む。進める Task が無ければ loop を止める。
+
+- なし（2026-11-29 に光の筋が `range` 8 以上で出ない件を調べ、原因の範囲を絞って「ユーザーの判断待ち」へ移した）

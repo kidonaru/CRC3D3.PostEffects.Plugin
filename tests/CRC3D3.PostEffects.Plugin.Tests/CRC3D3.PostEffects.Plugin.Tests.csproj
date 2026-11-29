@@ -1,0 +1,94 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 本体 DLL のゲーム依存を持ち込まないよう、純粋なロジック部分をソース直リンクする。 -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- 本体の csproj と同じく、GAME_DIR 環境変数か -p:GameDir="D:\CRC 3D 3" で指定する -->
+    <GameDir Condition="'$(GameDir)' == ''">$(GAME_DIR)</GameDir>
+    <ManagedDir>$(GameDir)\CRC 3D 3_Data\Managed</ManagedDir>
+  </PropertyGroup>
+
+  <Target Name="ValidateGameDir" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(ManagedDir)\UnityEngine.CoreModule.dll')"
+           Text="GameDir が CRC 3D 3 のインストール先ではありません: '$(GameDir)'。GAME_DIR 環境変数を設定するか、dotnet test -p:GameDir=&lt;インストール先&gt; を指定してください。" />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <!--
+    NuGet の UnityEngine.Modules は採らない。メソッド本体の無い参照用アセンブリなので、
+    Color のコンストラクターや XmlSerializer による Color の解析が実行時に NullReferenceException になる
+  -->
+  <ItemGroup>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(ManagedDir)\UnityEngine.InputLegacyModule.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../../src/Config.cs" Link="Linked/Config.cs" />
+    <Compile Include="../../src/Manager/FieldCursorRule.cs" Link="Linked/Manager/FieldCursorRule.cs" />
+    <Compile Include="../../src/Manager/HotkeyInputRule.cs" Link="Linked/Manager/HotkeyInputRule.cs" />
+    <Compile Include="../../src/Effects/TimeOfDayBlend.cs" Link="Linked/Effects/TimeOfDayBlend.cs" />
+    <Compile Include="../../src/Effects/SkyFogColor.cs" Link="Linked/Effects/SkyFogColor.cs" />
+    <Compile Include="../../src/ConfigXml.cs" Link="Linked/ConfigXml.cs" />
+    <Compile Include="../../src/MTEUtils/KeyBind.cs" Link="Linked/MTEUtils/KeyBind.cs" />
+    <Compile Include="../../src/MTEUtils/MTEUtils.cs" Link="Linked/MTEUtils/MTEUtils.cs" />
+    <Compile Include="../../src/Rendering/LegacyEffectInvoker.cs" Link="Linked/Rendering/LegacyEffectInvoker.cs" />
+    <Compile Include="../../src/Rendering/EffectChainPlanner.cs" Link="Linked/Rendering/EffectChainPlanner.cs" />
+    <Compile Include="../../src/Rendering/DepthInput.cs" Link="Linked/Rendering/DepthInput.cs" />
+    <Compile Include="../../src/PostEffectsPreset.cs" Link="Linked/PostEffectsPreset.cs" />
+    <Compile Include="../../src/PresetXml.cs" Link="Linked/PresetXml.cs" />
+    <Compile Include="../../src/SafeFile.cs" Link="Linked/SafeFile.cs" />
+    <Compile Include="../../src/EffectSettings.cs" Link="Linked/EffectSettings.cs" />
+    <Compile Include="../../src/Effects/*Setting.cs" Link="Linked/Effects/%(Filename)%(Extension)" />
+    <!-- VignettingSetting が VignettingEffect.AberrationMode を使うため -->
+    <Compile Include="../../src/Effects/VignettingEffect.cs" Link="Linked/Effects/VignettingEffect.cs" />
+    <!-- TiltShiftHdrSetting が TiltShiftHdr の列挙型を使うため -->
+    <Compile Include="../../src/StandardAssets/TiltShiftHdr.cs" Link="Linked/StandardAssets/TiltShiftHdr.cs" />
+    <Compile Include="../../src/StandardAssets/ImageEffectMaterials.cs" Link="Linked/StandardAssets/ImageEffectMaterials.cs" />
+    <!-- 各 *Setting が Effect 側の列挙型を使うため。いずれも UnityEngine.CoreModule だけで閉じている -->
+    <Compile Include="../../src/StandardAssets/BloomEffect.cs" Link="Linked/StandardAssets/BloomEffect.cs" />
+    <Compile Include="../../src/Effects/FilmicBloomEffect.cs" Link="Linked/Effects/FilmicBloomEffect.cs" />
+    <Compile Include="../../src/Effects/StreakEffect.cs" Link="Linked/Effects/StreakEffect.cs" />
+    <Compile Include="../../src/Effects/StreakBlur.cs" Link="Linked/Effects/StreakBlur.cs" />
+    <Compile Include="../../src/Effects/DiffusionEffect.BlendMode.cs" Link="Linked/Effects/DiffusionEffect.BlendMode.cs" />
+    <Compile Include="../../src/Effects/RampEffect.BlendMode.cs" Link="Linked/Effects/RampEffect.BlendMode.cs" />
+    <Compile Include="../../src/Effects/HalftoneEffect.Mode.cs" Link="Linked/Effects/HalftoneEffect.Mode.cs" />
+    <Compile Include="../../src/Effects/ScreenOverlaySource.cs" Link="Linked/Effects/ScreenOverlaySource.cs" />
+    <Compile Include="../../src/StandardAssets/ScreenOverlayEffect.cs" Link="Linked/StandardAssets/ScreenOverlayEffect.cs" />
+    <Compile Include="../../src/Effects/TonemappingColorGradingEffect.cs" Link="Linked/Effects/TonemappingColorGradingEffect.cs" />
+    <Compile Include="../../src/Effects/FilmicMedianFilterEffect.cs" Link="Linked/Effects/FilmicMedianFilterEffect.cs" />
+    <Compile Include="../../src/MTEUtils/CurveData.cs" Link="Linked/MTEUtils/CurveData.cs" />
+    <Compile Include="../../src/StandardAssets/AAMode.cs" Link="Linked/StandardAssets/AAMode.cs" />
+    <Compile Include="../../src/Effects/*Effect.Enums.cs" Link="Linked/Effects/%(Filename)%(Extension)" />
+    <Compile Include="../../src/StandardAssets/GlobalFog.FogMode.cs" Link="Linked/StandardAssets/GlobalFog.FogMode.cs" />
+    <Compile Include="../../src/StandardAssets/SunShaftsEnums.cs" Link="Linked/StandardAssets/SunShaftsEnums.cs" />
+    <Compile Include="../../src/StandardAssets/DepthOfFieldScatter.Enums.cs" Link="Linked/StandardAssets/DepthOfFieldScatter.Enums.cs" />
+    <!-- Hub 系の設定は複数形の *Settings.cs なので、上のワイルドカードに入らない -->
+    <Compile Include="../../src/Effects/HubStageInput.cs" Link="Linked/Effects/HubStageInput.cs" />
+    <Compile Include="../../src/Effects/CharacterMaskRequest.cs" Link="Linked/Effects/CharacterMaskRequest.cs" />
+    <Compile Include="../../src/Effects/OverrideTracker.cs" Link="Linked/Effects/OverrideTracker.cs" />
+    <Compile Include="../../src/Effects/WaterMaterialTagger.cs" Link="Linked/Effects/WaterMaterialTagger.cs" />
+    <Compile Include="../../src/Effects/GameEffectSuppressor.cs" Link="Linked/Effects/GameEffectSuppressor.cs" />
+    <Compile Include="../../src/Manager/SceneCaptureImporter.cs" Link="Linked/Manager/SceneCaptureImporter.cs" />
+    <Compile Include="../../src/Effects/PostEffectSettingsBase.cs" Link="Linked/Effects/PostEffectSettingsBase.cs" />
+    <Compile Include="../../src/Effects/ColorParaffinEffectSettings.cs" Link="Linked/Effects/ColorParaffinEffectSettings.cs" />
+    <Compile Include="../../src/Effects/DistanceFogEffectSettings.cs" Link="Linked/Effects/DistanceFogEffectSettings.cs" />
+    <Compile Include="../../src/Effects/RimlightEffectSettings.cs" Link="Linked/Effects/RimlightEffectSettings.cs" />
+  </ItemGroup>
+
+</Project>

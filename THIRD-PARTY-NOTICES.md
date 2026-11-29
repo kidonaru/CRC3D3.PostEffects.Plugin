@@ -1,0 +1,58 @@
+# Third-Party Notices
+
+CRC3D3.PostEffects.Plugin は、以下の第三者のソフトウェアを含むか、それをもとにしています。
+ライセンスの全文は同梱の `assets/PostEffects/License`（配備先では `PostEffects\License`）にもあります。
+
+## プラグインのソースコード
+
+### COM3D2.MotionTimelineEditor.Plugin（MTEUtils）
+
+- 出典: https://github.com/kidonaru/COM3D2.MotionTimelineEditor.Plugin
+- 対象: `src/MTEUtils/` の複製したファイル
+- ライセンス: MIT License（全文は `src/MTEUtils/LICENSE`）
+- Copyright (c) 2026 kidonaru
+
+### COM3D25.PostEffects.Plugin
+
+- 出典: https://github.com/kidonaru/COM3D25.PostEffects.Plugin
+- 対象: `src/` のエフェクトの controller・設定・プリセットの読み書き・SceneCapture の取り込み（`src/Manager/SceneCaptureImporter.cs`）と、プラグインのオリジナルのエフェクト
+- ライセンス: MIT License（本プラグインと同じ。`LICENSE`）
+- 本プラグインの移植元で、作者が同じ
+
+### 旧 Standard Assets のエフェクトのクラス
+
+COM3D2 ではゲーム本体が持っていた旧 Standard Assets（Unity Technologies）のイメージエフェクトのクラス
+（Grayscale・ContrastEnhance・Fisheye・MotionBlur・NoiseAndGrain・TiltShiftHdr・Bloom・ScreenOverlay・
+AntialiasingAsPostEffect・Blur）は、再配布してよいと書面で確かめられなかったため、原本を含めていません。
+同じ公開フィールドを持つクラスを本プラグインで新たに書いています（`src/StandardAssets/`）。
+
+## 同梱のシェーダーバンドル（`assets/PostEffects/Shaders/`）
+
+| バンドル | 出典 | ライセンス |
+|---|---|---|
+| `kino` | Keijiro Takahashi 氏の Kino シリーズ（KinoObscurance・KinoBokeh・KinoGlitch・KinoIsoline・KinoStreak・KinoRamp。https://github.com/keijiro ） | MIT License。Copyright (c) 2015-2017 Keijiro Takahashi、KinoBokeh は Copyright (C) 2016 Unity Technologies も |
+| `cinematic` | Unity Technologies の Cinematic Image Effects（https://bitbucket.org/Unity-Technologies/cinematic-image-effects ） | MIT License。Copyright (c) 2014-2015, Unity Technologies |
+| `lightshafts` | Robert Cupisz 氏の LightShafts（https://github.com/robertcupisz/LightShafts ） | Public domain |
+| `posteffects` | COM3D25.PostEffects.Plugin のオリジナル。PostEffect・GTToneMap は COM3D2.MotionTimelineEditor.Plugin から移植。CasSharpen は AMD FidelityFX CAS（https://github.com/GPUOpen-Effects/FidelityFX-CAS 、MIT License、Copyright (c) 2017-2019 Advanced Micro Devices, Inc.）のアルゴリズムを参考に独自に記述（原典のコードは含まない） | MIT License |
+| `imageeffects` | Unity の旧 Standard Assets (Effects) のシェーダー。Copyright (c) Unity Technologies | 再配布の条件を確認中（`docs/progress.md` の「ユーザーの判断待ち」） |
+| `filmic` | 出典の記載が無い。中身は Cinematic Image Effects と Kino Streak に近い | 確認中（同上） |
+| `crcposteffects` | 本プラグインのオリジナル（CRC 3D 3 の URP 向けに書いたキャラマスク・深度の写し・光の筋のライト視点の深度など。ソースは `unity/Assets/Shaders/`） | MIT License（本プラグインと同じ） |
+
+## MIT License の本文
+
+```
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```

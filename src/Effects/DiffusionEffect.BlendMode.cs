@@ -1,0 +1,17 @@
+using System.Xml.Serialization;
+
+namespace CRC3D3.PostEffects.Plugin
+{
+    // 列挙型だけを別ファイルに置く。DiffusionSetting をテストへリンクするとき、キャラマスクに依存する本体まで持ち込まないため
+    public partial class DiffusionEffect
+    {
+        // XmlSerializer は入れ子型も外側の型名を含まない XML 型名で扱うため、
+        // 他エフェクトの BlendMode と衝突しないよう明示的に名前を付ける (衝突すると Config 保存が丸ごと失敗する)
+        [XmlType("DiffusionBlendMode")]
+        public enum BlendMode
+        {
+            Screen,
+            Lighten,
+        }
+    }
+}

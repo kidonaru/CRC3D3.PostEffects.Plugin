@@ -1,0 +1,490 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Xml.Linq;
+using Xunit;
+
+namespace CRC3D3.PostEffects.Plugin.Tests
+{
+    public class PresetXmlTests
+    {
+        [Fact]
+        public void フォグの色の指定の空に合わせるが保存して読み戻せる()
+        {
+            var preset = new PostEffectsPreset();
+            preset.stylisticFog.distanceColorSource = StylisticFogEffect.ColorSource.Sky;
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+            Assert.Contains("<distanceColorSource>Sky</distanceColorSource>", sw.ToString());
+            var loaded = PresetXml.Load(new StringReader(sw.ToString()), out var error);
+            Assert.Null(error);
+            Assert.Equal(StylisticFogEffect.ColorSource.Sky, loaded.stylisticFog.distanceColorSource);
+        }
+
+        [Fact]
+        public void 環境遮蔽の水に適用しないを持たない古いプリセットは水に適用しない()
+        {
+            const string xml = "<?xml version=\"1.0\"?><PostEffectsPreset><obscurance><enabled>true</enabled></obscurance></PostEffectsPreset>";
+            var loaded = PresetXml.Load(new StringReader(xml), out var error);
+            Assert.Null(error);
+            Assert.True(loaded.obscurance.excludeWater);
+        }
+
+        [Fact]
+        public void 環境遮蔽の水に適用しないのオフが保存して読み戻せる()
+        {
+            var preset = new PostEffectsPreset();
+            preset.obscurance.excludeWater = false;
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+            var loaded = PresetXml.Load(new StringReader(sw.ToString()), out var error);
+            Assert.Null(error);
+            Assert.False(loaded.obscurance.excludeWater);
+        }
+
+        [Fact]
+        public void 空に合わせるときの夜の濃さが保存して読み戻せる()
+        {
+            var preset = new PostEffectsPreset();
+            preset.stylisticFog.distanceSkyNightDensity = 0.3f;
+            preset.stylisticFog.heightSkyNightDensity = 0.5f;
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+            var loaded = PresetXml.Load(new StringReader(sw.ToString()), out var error);
+            Assert.Null(error);
+            Assert.Equal(0.3f, loaded.stylisticFog.distanceSkyNightDensity);
+            Assert.Equal(0.5f, loaded.stylisticFog.heightSkyNightDensity);
+        }
+
+        [Fact]
+        public void 空に合わせるときの夜の濃さが既定のままなら要素を書き出さず読むと1になる()
+        {
+            var preset = new PostEffectsPreset();
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+            var xml = sw.ToString();
+            Assert.DoesNotContain("SkyNightDensity", xml);
+            var loaded = PresetXml.Load(new StringReader(xml), out var error);
+            Assert.Null(error);
+            Assert.Equal(1f, loaded.stylisticFog.distanceSkyNightDensity);
+            Assert.Equal(1f, loaded.stylisticFog.heightSkyNightDensity);
+        }
+
+        [Fact]
+        public void フォグの色の指定の既存の値の番号は変わらない()
+        {
+            Assert.Equal(0, (int)StylisticFogEffect.ColorSource.Gradient);
+            Assert.Equal(1, (int)StylisticFogEffect.ColorSource.CopyOther);
+            Assert.Equal(2, (int)StylisticFogEffect.ColorSource.TextureRamp);
+        }
+
+        [Fact]
+        public void ホワイトバランスの時間帯の値が保存して読み戻せる()
+        {
+            var preset = new PostEffectsPreset();
+            preset.whiteBalance.timeOfDayEnabled = true;
+            preset.whiteBalance.twilightTemperature = 30f;
+            preset.whiteBalance.nightTemperature = -20f;
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+            var loaded = PresetXml.Load(new StringReader(sw.ToString()), out var error);
+            Assert.Null(error);
+            Assert.True(loaded.whiteBalance.timeOfDayEnabled);
+            Assert.Equal(30f, loaded.whiteBalance.twilightTemperature);
+            Assert.Equal(-20f, loaded.whiteBalance.nightTemperature);
+        }
+
+        [Fact]
+        public void 時間帯の値を持たない古いプリセットは時間帯で変えない()
+        {
+            var xml = "<?xml version=\"1.0\"?><PostEffectsPreset><whiteBalance><enabled>true</enabled><temperature>12</temperature><tint>0</tint></whiteBalance></PostEffectsPreset>";
+            var loaded = PresetXml.Load(new StringReader(xml), out var error);
+            Assert.Null(error);
+            Assert.False(loaded.whiteBalance.timeOfDayEnabled);
+            Assert.Equal(12f, loaded.whiteBalance.temperature);
+        }
+
+        [Fact]
+        public void 時間帯の値が既定のままなら要素を書き出さない()
+        {
+            var preset = new PostEffectsPreset();
+            preset.whiteBalance.enabled = true;
+            preset.whiteBalance.temperature = 12f;
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+            var xml = sw.ToString();
+            Assert.Contains("<temperature>12</temperature>", xml);
+            Assert.DoesNotContain("timeOfDayEnabled", xml);
+            Assert.DoesNotContain("twilightTemperature", xml);
+            Assert.DoesNotContain("nightTemperature", xml);
+        }
+
+        // テストアセンブリの場所から、本体の csproj があるフォルダまで遡る
+        private static string RepoRoot
+        {
+            get
+            {
+                var dir = new DirectoryInfo(AppContext.BaseDirectory);
+                while (dir != null && !File.Exists(Path.Combine(dir.FullName, "CRC3D3.PostEffects.Plugin.csproj")))
+                {
+                    dir = dir.Parent;
+                }
+                Assert.NotNull(dir);
+                return dir.FullName;
+            }
+        }
+
+        [Fact]
+        public void SaveThenLoad_RoundTripsEnabledAndValue()
+        {
+            var preset = new PostEffectsPreset();
+            preset.sepia.enabled = true;
+            preset.vignetting.intensity = 0.37f;
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+            var loaded = PresetXml.Load(new StringReader(sw.ToString()), out var error);
+            Assert.Null(error);
+            Assert.True(loaded.sepia.enabled);
+            Assert.Equal(0.37f, loaded.vignetting.intensity);
+        }
+
+        [Fact]
+        public void Load_MissingFields_KeepsDefaults()
+        {
+            var loaded = PresetXml.Load(new StringReader("<?xml version=\"1.0\"?><PostEffectsPreset />"), out var error);
+            Assert.Null(error);
+            Assert.False(loaded.sepia.enabled);
+            Assert.Equal(new PostEffectsPreset().vignetting.intensity, loaded.vignetting.intensity);
+        }
+
+        [Fact]
+        public void CaptureFrom_DefaultSettings_OmitsAllEffectsFromXml()
+        {
+            var preset = new PostEffectsPreset();
+            preset.CaptureFrom(new EffectSettings());
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+            Assert.DoesNotContain("<sepia>", sw.ToString());
+            Assert.DoesNotContain("<vignetting>", sw.ToString());
+        }
+
+        [Fact]
+        public void CaptureThenApply_RoundTripsChangedEffects_AndResetsOthersToDefault()
+        {
+            var source = new EffectSettings();
+            source.sepia.enabled = true;
+            source.vignetting.intensity = 0.37f;
+            var preset = new PostEffectsPreset();
+            preset.CaptureFrom(source);
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+            Assert.DoesNotContain("<casSharpen>", sw.ToString());
+
+            var loaded = PresetXml.Load(new StringReader(sw.ToString()), out var error);
+            Assert.Null(error);
+            var target = new EffectSettings();
+            target.casSharpen.enabled = true;
+            loaded.ApplyTo(target);
+
+            Assert.True(target.sepia.enabled);
+            Assert.Equal(0.37f, target.vignetting.intensity);
+            // プリセットは全体の状態を表すので、記述の無いエフェクトは既定値へ戻る
+            Assert.False(target.casSharpen.enabled);
+        }
+
+        [Fact]
+        public void HubEffects_DataList_RoundTrip()
+        {
+            var source = new EffectSettings();
+            var seed = 0;
+            FillDataList(source.paraffin.dataList, ref seed);
+            FillDataList(source.distanceFog.dataList, ref seed);
+            FillDataList(source.rimlight.dataList, ref seed);
+
+            var preset = new PostEffectsPreset();
+            preset.CaptureFrom(source);
+            var loaded = PresetXml.Load(new StringReader(SaveToString(preset)), out var error);
+            Assert.Null(error);
+            var target = new EffectSettings();
+            loaded.ApplyTo(target);
+
+            AssertDataListEqual(source.paraffin.dataList, target.paraffin.dataList);
+            AssertDataListEqual(source.distanceFog.dataList, target.distanceFog.dataList);
+            AssertDataListEqual(source.rimlight.dataList, target.rimlight.dataList);
+        }
+
+        [Fact]
+        public void LightShaftsSetting_RoundTrip()
+        {
+            var source = new EffectSettings();
+            var s = source.lightShafts;
+            s.enabled = true;
+            s.directional = true;
+            s.position = new UnityEngine.Vector3(1f, 2f, 3f);
+            s.shadowmapMode = LightShaftsEffect.ShadowmapMode.Static;
+            s.shadowmapResolution = LightShaftsEffect.Resolution.Low;
+            s.epipolarSamplesResolution = LightShaftsEffect.Resolution.Medium;
+            s.epipolarLinesResolution = LightShaftsEffect.Resolution.VeryHigh;
+            s.attenuationCurveEnabled = true;
+            s.attenuationCurve.keys[1].value = 0.25f;
+
+            var preset = new PostEffectsPreset();
+            preset.CaptureFrom(source);
+            var xml = SaveToString(preset);
+            var loaded = PresetXml.Load(new StringReader(xml), out var error);
+            Assert.Null(error);
+            var target = new EffectSettings();
+            loaded.ApplyTo(target);
+
+            var t = target.lightShafts;
+            Assert.True(t.enabled);
+            Assert.True(t.directional);
+            Assert.Equal(new UnityEngine.Vector3(1f, 2f, 3f), t.position);
+            Assert.Equal(LightShaftsEffect.ShadowmapMode.Static, t.shadowmapMode);
+            Assert.Equal(LightShaftsEffect.Resolution.Low, t.shadowmapResolution);
+            Assert.Equal(LightShaftsEffect.Resolution.Medium, t.epipolarSamplesResolution);
+            Assert.Equal(LightShaftsEffect.Resolution.VeryHigh, t.epipolarLinesResolution);
+            Assert.True(t.attenuationCurveEnabled);
+            Assert.Equal(2, t.attenuationCurve.keys.Count);
+            Assert.Equal(0.25f, t.attenuationCurve.keys[1].value);
+            Assert.Contains("<shadowmapMode>Static</shadowmapMode>", xml);
+        }
+
+        // 公開フィールドをすべて、既定値とも、もう一方のデータとも違う値にする
+        // (bool と maskMode は値の幅が狭いので、もう一方のデータと違うことだけを満たす)
+        private static void FillDataList<T>(System.Collections.Generic.List<T> list, ref int seed) where T : new()
+        {
+            for (var index = 0; index < 2; index++)
+            {
+                var data = new T();
+                foreach (var field in typeof(T).GetFields(BindingFlags.Public | BindingFlags.Instance))
+                {
+                    var v = 0.11f + 0.07f * seed++;
+                    object value;
+                    if (field.FieldType == typeof(bool))
+                    {
+                        var defaultValue = (bool)field.GetValue(data);
+                        value = index == 0 ? !defaultValue : defaultValue;
+                    }
+                    else if (field.FieldType == typeof(int))
+                    {
+                        value = index + 1;
+                    }
+                    else if (field.FieldType == typeof(float))
+                    {
+                        value = v;
+                    }
+                    else if (field.FieldType == typeof(UnityEngine.Color))
+                    {
+                        value = new UnityEngine.Color(v, v + 0.01f, v + 0.02f, v + 0.03f);
+                    }
+                    else if (field.FieldType == typeof(UnityEngine.Vector2))
+                    {
+                        value = new UnityEngine.Vector2(v, v + 0.01f);
+                    }
+                    else if (field.FieldType == typeof(UnityEngine.Vector3))
+                    {
+                        value = new UnityEngine.Vector3(v, v + 0.01f, v + 0.02f);
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException("テストが値を入れられない型です: " + field.Name);
+                    }
+                    field.SetValue(data, value);
+                }
+                list.Add(data);
+            }
+        }
+
+        private static void AssertDataListEqual<T>(System.Collections.Generic.List<T> expected, System.Collections.Generic.List<T> actual)
+        {
+            Assert.Equal(expected.Count, actual.Count);
+            for (var i = 0; i < expected.Count; i++)
+            {
+                foreach (var field in typeof(T).GetFields(BindingFlags.Public | BindingFlags.Instance))
+                {
+                    Assert.True(Equals(field.GetValue(expected[i]), field.GetValue(actual[i])),
+                        typeof(T).Name + "[" + i + "]." + field.Name + ": " + field.GetValue(expected[i]) + " != " + field.GetValue(actual[i]));
+                }
+            }
+        }
+
+        private static string[] SamplePresetPaths =>
+            Directory.GetFiles(Path.Combine(RepoRoot, "assets", "PostEffects", "Presets"), "*.xml");
+
+        private static string SaveToString(PostEffectsPreset preset)
+        {
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+            return sw.ToString();
+        }
+
+        private static PostEffectsPreset LoadFile(string path)
+        {
+            using var reader = new StreamReader(path);
+            var preset = PresetXml.Load(reader, out var error);
+            Assert.True(error == null, path + ": " + error);
+            return preset;
+        }
+
+        [Fact]
+        public void SamplePresets_PortedEffectElements_RoundTrip()
+        {
+            var compared = 0;
+            foreach (var path in SamplePresetPaths)
+            {
+                var original = XDocument.Load(path).Root;
+                var rewritten = XDocument.Parse(SaveToString(LoadFile(path))).Root;
+                foreach (var element in original.Elements())
+                {
+                    if (typeof(PostEffectsPreset).GetField(element.Name.LocalName) == null)
+                    {
+                        continue;
+                    }
+                    compared += AssertElementPreserved(element, rewritten.Element(element.Name), Path.GetFileName(path));
+                }
+            }
+            Assert.True(compared > 0, "比較した値が 0 件");
+        }
+
+        // 元の要素の子孫がすべて書き直し後にもあり、葉の値が同じであることを確かめ、比べた葉の数を返す
+        private static int AssertElementPreserved(XElement expected, XElement actual, string context)
+        {
+            var where = context + " " + string.Join("/", expected.AncestorsAndSelf().Reverse().Select(e => e.Name.LocalName));
+            Assert.True(actual != null, where + " が書き直しで消えた");
+
+            var count = 0;
+            foreach (var attribute in expected.Attributes())
+            {
+                var actualAttribute = actual.Attribute(attribute.Name);
+                Assert.True(actualAttribute != null, where + "@" + attribute.Name + " が書き直しで消えた");
+                AssertSameValue(attribute.Value, actualAttribute.Value, where + "@" + attribute.Name);
+                count++;
+            }
+
+            if (!expected.HasElements)
+            {
+                AssertSameValue(expected.Value, actual.Value, where);
+                return count + 1;
+            }
+
+            foreach (var group in expected.Elements().GroupBy(e => e.Name))
+            {
+                var actualChildren = actual.Elements(group.Key).ToList();
+                var index = 0;
+                foreach (var child in group)
+                {
+                    count += AssertElementPreserved(child, index < actualChildren.Count ? actualChildren[index] : null, context);
+                    index++;
+                }
+            }
+            return count;
+        }
+
+        // float として読める値は数値で、それ以外は文字列で比べる
+        private static void AssertSameValue(string expected, string actual, string where)
+        {
+            if (float.TryParse(expected, NumberStyles.Float, CultureInfo.InvariantCulture, out var expectedNumber))
+            {
+                Assert.True(float.TryParse(actual, NumberStyles.Float, CultureInfo.InvariantCulture, out var actualNumber), where);
+                Assert.True(expectedNumber == actualNumber, where + ": " + expected + " → " + actual);
+            }
+            else
+            {
+                Assert.True(expected == actual, where + ": " + expected + " → " + actual);
+            }
+        }
+
+        [Fact]
+        public void AssertElementPreserved_DetectsChangedAttribute()
+        {
+            var expected = XElement.Parse("<curve><key time=\"0.5\" value=\"1\" /></curve>");
+            var actual = XElement.Parse("<curve><key time=\"0.5\" value=\"2\" /></curve>");
+            Assert.ThrowsAny<Exception>(() => AssertElementPreserved(expected, actual, "test"));
+        }
+
+        [Fact]
+        public void SamplePresets_PortedEffects_SurviveCaptureApply()
+        {
+            foreach (var path in SamplePresetPaths)
+            {
+                var loaded = LoadFile(path);
+                var expected = SaveToString(loaded);
+
+                var settings = new EffectSettings();
+                loaded.ApplyTo(settings);
+                var captured = new PostEffectsPreset();
+                captured.CaptureFrom(settings);
+                var restored = new EffectSettings();
+                captured.ApplyTo(restored);
+
+                var actual = new PostEffectsPreset();
+                foreach (var field in typeof(PostEffectsPreset).GetFields(BindingFlags.Public | BindingFlags.Instance))
+                {
+                    field.SetValue(actual, typeof(EffectSettings).GetField(field.Name).GetValue(restored));
+                }
+                Assert.True(expected == SaveToString(actual), Path.GetFileName(path));
+            }
+        }
+
+        [Theory]
+        [InlineData("grayscale")]
+        [InlineData("contrast")]
+        [InlineData("fisheye")]
+        [InlineData("motionBlur")]
+        [InlineData("noiseAndGrain")]
+        [InlineData("tiltShiftHdr")]
+        [InlineData("bloom")]
+        [InlineData("cinematicBloom")]
+        [InlineData("filmicBloom")]
+        [InlineData("streak")]
+        [InlineData("diffusion")]
+        [InlineData("colorCorrectionLut")]
+        [InlineData("tonemappingColorGrading")]
+        [InlineData("cinematicLensAberrations")]
+        [InlineData("filmicMedianFilter")]
+        [InlineData("filmicLetterBox")]
+        [InlineData("ramp")]
+        [InlineData("analogGlitch")]
+        [InlineData("digitalGlitch")]
+        [InlineData("halftone")]
+        [InlineData("kuwahara")]
+        [InlineData("radialBlur")]
+        [InlineData("screenOverlay")]
+        [InlineData("antialiasing")]
+        [InlineData("blur")]
+        [InlineData("bokeh")]
+        [InlineData("isoline")]
+        [InlineData("stylisticFog")]
+        [InlineData("cinematicDepthOfField")]
+        [InlineData("edgeDetect")]
+        [InlineData("obscurance")]
+        [InlineData("filmicBokeh")]
+        [InlineData("globalFog")]
+        [InlineData("sunShafts")]
+        [InlineData("crease")]
+        [InlineData("colorCorrectionCurves")]
+        [InlineData("depthOfField")]
+        [InlineData("paraffin")]
+        [InlineData("distanceFog")]
+        [InlineData("rimlight")]
+        [InlineData("maidHide")]
+        [InlineData("outlineColor")]
+        [InlineData("lightShafts")]
+        [InlineData("gameEffect")]
+        public void Preset_HasFieldForPortedEffect(string id)
+        {
+            Assert.NotNull(typeof(PostEffectsPreset).GetField(id));
+        }
+
+        [Fact]
+        public void Load_BrokenXml_ReturnsNullWithError()
+        {
+            var loaded = PresetXml.Load(new StringReader("<PostEffectsPreset><sepia>"), out var error);
+            Assert.Null(loaded);
+            Assert.NotNull(error);
+        }
+    }
+}
