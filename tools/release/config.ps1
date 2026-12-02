@@ -28,3 +28,5 @@ $RequiredPaths = @(
     'PostEffects\Shaders\posteffects',
     'PostEffects\License'
 )
+# Release Note から張るドキュメントサイトのページ
+$DocsUrl = 'https://kidonaru.github.io/CRC3D3.Docs/plugins/post-effects'
