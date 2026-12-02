@@ -15,6 +15,8 @@ namespace CRC3D3.PostEffects.Plugin
         /// <summary>このフレームに呼ぶコンポーネント。LegacyEffectHost が積む直前に詰める</summary>
         public readonly List<MonoBehaviour> components = new List<MonoBehaviour>();
 
+        public readonly EnqueueTicket ticket = new EnqueueTicket();
+
         private RenderTexture _tempA;
         private RenderTexture _tempB;
 
@@ -42,6 +44,10 @@ namespace CRC3D3.PostEffects.Plugin
 
         public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
         {
+            if (!ticket.TryConsume(renderingData.cameraData.camera.GetInstanceID(), Time.frameCount))
+            {
+                return;
+            }
             if (components.Count == 0 && debugProbe == null && requestedInput == DepthInput.None)
             {
                 return;

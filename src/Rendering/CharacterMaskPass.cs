@@ -32,6 +32,8 @@ namespace CRC3D3.PostEffects.Plugin
         /// <summary>このフレームに遮蔽物の深度を先に描くか。LegacyEffectHost が積む前に決める</summary>
         public bool includeOccluders;
 
+        public readonly EnqueueTicket ticket = new EnqueueTicket();
+
         public CharacterMaskPass()
         {
             renderPassEvent = RenderPassEvent.AfterRenderingSkybox;
@@ -39,6 +41,11 @@ namespace CRC3D3.PostEffects.Plugin
 
         public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
         {
+            if (!ticket.TryConsume(renderingData.cameraData.camera.GetInstanceID(), Time.frameCount))
+            {
+                return;
+            }
+
             var desc = renderingData.cameraData.cameraTargetDescriptor;
             RenderTexture target;
             Material white;

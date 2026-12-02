@@ -153,12 +153,14 @@ namespace CRC3D3.PostEffects.Plugin
         {
             var shader = EffectShaders.GetShader(EffectShaders.PostEffects, "SeparatedBloom");
             var compositeShader = EffectShaders.GetShader(EffectShaders.CrcPostEffects, CompositeShaderAsset);
-            if (renderRegion == null || CharacterMask.texture == null || shader == null || !shader.isSupported ||
-                compositeShader == null || !compositeShader.isSupported)
+            var shadersReady = shader != null && shader.isSupported && compositeShader != null && compositeShader.isSupported;
+            if (!shadersReady || renderRegion == null || CharacterMask.texture == null)
             {
                 if (!_warned)
                 {
-                    MTEUtils.LogError("キャラ・背景ブルームのマスクまたはシェーダーが利用できません。シェーダーバンドルを更新してください");
+                    MTEUtils.LogError(shadersReady
+                        ? "キャラ・背景ブルームのキャラマスクがこのカメラに描かれていないため、ブルームを掛けずに描きます"
+                        : "キャラ・背景ブルームのシェーダーが利用できません。シェーダーバンドルを更新してください");
                     _warned = true;
                 }
                 Graphics.Blit(source, destination);

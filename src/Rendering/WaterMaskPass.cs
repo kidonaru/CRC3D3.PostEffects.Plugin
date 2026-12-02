@@ -23,6 +23,8 @@ namespace CRC3D3.PostEffects.Plugin
         private static readonly RenderQueueRange TagQueueRange =
             new RenderQueueRange(WaterMaterialRule.TagQueue, WaterMaterialRule.TagQueue);
 
+        public readonly EnqueueTicket ticket = new EnqueueTicket();
+
         public WaterMaskPass()
         {
             renderPassEvent = RenderPassEvent.AfterRenderingSkybox + 1;
@@ -31,6 +33,11 @@ namespace CRC3D3.PostEffects.Plugin
 
         public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
         {
+            if (!ticket.TryConsume(renderingData.cameraData.camera.GetInstanceID(), Time.frameCount))
+            {
+                return;
+            }
+
             var desc = renderingData.cameraData.cameraTargetDescriptor;
             RenderTexture target;
             Shader shader;

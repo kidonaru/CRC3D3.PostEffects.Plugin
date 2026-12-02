@@ -162,28 +162,36 @@ namespace CRC3D3.PostEffects.Plugin
             if (CharacterMask.IsRequested(camera))
             {
                 _maskPass.includeOccluders = CharacterMask.IncludeOccluders(camera);
-                renderer.EnqueuePass(_maskPass);
+                Enqueue(renderer, _maskPass, _maskPass.ticket, camera);
                 enqueued = true;
             }
             if (enqueueOpaque && WaterMask.IsRequested(camera))
             {
-                renderer.EnqueuePass(_waterMaskPass);
+                Enqueue(renderer, _waterMaskPass, _waterMaskPass.ticket, camera);
                 enqueued = true;
             }
             if (enqueueOpaque)
             {
-                renderer.EnqueuePass(_opaquePass);
+                Enqueue(renderer, _opaquePass, _opaquePass.ticket, camera);
                 enqueued = true;
             }
             if (enqueuePost)
             {
-                renderer.EnqueuePass(_postPass);
+                Enqueue(renderer, _postPass, _postPass.ticket, camera);
                 enqueued = true;
             }
             if (enqueued)
             {
                 lastEnqueuedFrame = Time.frameCount;
             }
+        }
+
+        private static void Enqueue(ScriptableRenderer renderer, ScriptableRenderPass pass, EnqueueTicket ticket, Camera camera)
+        {
+            // 積むだけで実行を許す形は採らない。URP はカリングで打ち切った描画のパスを捨てずに次の描画へ持ち越すため、
+            // 別のカメラの描画や、同じパスの 2 回目として実行される
+            ticket.Issue(camera.GetInstanceID(), Time.frameCount);
+            renderer.EnqueuePass(pass);
         }
 
         private static DepthInput Normalize(DepthInput input)
