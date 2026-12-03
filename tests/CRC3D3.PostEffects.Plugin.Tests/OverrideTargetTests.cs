@@ -131,7 +131,7 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         }
 
         [Fact]
-        public void 書き戻しの例外があっても残りの項目を戻してから投げ直す()
+        public void 書き戻しの例外があっても残りの項目を戻してから投げ直し失敗した項目は次に戻せる()
         {
             var a = new FakeCamera { mode = 1, blend = 0.5f };
             ApplyAll(a, 3, 0.9f);
@@ -139,6 +139,11 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             a.throwOnWriteBlend = true;
             Assert.Throws<InvalidOperationException>(() => _target.ReleaseAll());
             Assert.Equal(1, a.mode);
+            Assert.True(_blend.isOwned);
+
+            a.throwOnWriteBlend = false;
+            _target.ReleaseAll();
+            Assert.Equal(0.5f, a.blend);
             Assert.False(_blend.isOwned);
         }
 

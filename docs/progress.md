@@ -5,9 +5,9 @@
 
 ## 現在地
 
-- 進行中の計画: URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）。Unit 1〜3 完了、Unit 4 は code-review だけ残っている
-- 次にやること: **Unit 4 の code-review**（Unit 1〜3 の変更全体。依頼元が通す）。妥当な指摘を取り込んだら計画を完了にする
-- テスト件数: 257
+- 進行中の計画: URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）。Unit 1〜4 完了
+- 次にやること: **判断待ちの項目をユーザーに決めてもらう**
+- テスト件数: 260
 - 最後に実機確認が通った時点: 2026-12-04 Unit 3 のレンダースケール（スロット 1 のラウンジ）
 
 ## 計画の状態
@@ -20,7 +20,7 @@
 | 4 Hub 系 3 種 | `docs/superpowers/plans/2026-11-29-plan4-hub-effects.md` | 済 | 完了 |
 | 5 キャラマスク系 | `docs/superpowers/plans/2026-11-29-plan5-character-mask.md` | 済 | 完了（メイドでの確認と、光の筋が出ない配置の件は判断待ち） |
 | 6 内蔵エフェクト・取り込み・仕上げ | `docs/superpowers/plans/2026-11-29-plan6-game-effects-and-finish.md` | 済 | 完了（Alt+P・GUI と Config の自動保存の手での確認、フォトモードとの併用、サンプルの見比べは判断待ち） |
-| URP の機能を使った画質向上 | `docs/superpowers/plans/2026-12-03-urp-native-quality.md` | 済 | 進行中（Unit 1〜3 完了。Unit 4 は code-review だけ残っている） |
+| URP の機能を使った画質向上 | `docs/superpowers/plans/2026-12-03-urp-native-quality.md` | 済 | 完了（判断待ちの項目が残る） |
 
 ## 進行中の計画の Task
 
@@ -31,7 +31,7 @@
 | 1 法線を URP の法線から作る | 完了 | dd1b410 | 下の「Unit 1 の実機確認」を参照 |
 | 2 SMAA / TAA | 完了 | f1e5164・fdd603b・daaf5e2・97532cc（記録はこのコミット） | 下の「Unit 2 の実機確認」を参照。Unit 3 が使う形は「Unit 2 で作ったゲームの値を戻す仕組み」 |
 | 3 レンダースケール | 完了 | fb11142（記録は Unit 4 の文書のコミット） | 下の「Unit 3 の実機確認」を参照 |
-| 4 文書と最終確認 | code-review 待ち | 文書のコミット | README・移植メモ・この台帳を更新した。ビルド警告 0、テスト 257 件成功。全エフェクト OFF でカメラと URP アセットの値が起動直後と一致（下の「Unit 4 の最終確認」）。code-review は依頼元が通す |
+| 4 文書と最終確認 | 完了 | 文書のコミット | README・移植メモ・この台帳を更新した。ビルド警告 0、テスト 257 件成功。全エフェクト OFF でカメラと URP アセットの値が起動直後と一致（下の「Unit 4 の最終確認」）。code-review は依頼元が通す |
 
 計画 6 の Task 表（Task 1〜6）は計画 6 の計画書と git log（d3d8115〜c29b55b の台帳）に残っているので、ここは今の計画の Unit 表に置き換えた。
 
@@ -342,6 +342,8 @@ DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を
 - 2026-12-04 / URP の機能を使った画質向上 Unit 3 / 性能の基準は配備前の DLL で、変更後は再起動とロードの後で測った（Unit 1・2 と同じく場面が変わる）。差 −0.61 ms は基準の幅より小さいので差なし。倍率でフレーム時間が変わらない理由は ProfilerRecorder の `GPU Frame Time` で確かめた（Unit 3 の行）
 - 2026-12-04 / URP の機能を使った画質向上 Unit 4 / README には収録エフェクトの一覧が無い（一覧と使い方はドキュメントサイトにある）ので、「URP の機能を使う設定」の節を足してレンダースケール・SMAA / TAA と TAA の制約・法線の作り方を書いた。ドキュメントサイト（別リポジトリ）の更新はこの計画の範囲外
 - 2026-12-04 / URP の機能を使った画質向上 Unit 4 / TAA の後にカメラの `depthTextureMode` に `Depth, MotionVectors` が残る件は直さない。書くのは URP の `MotionVectorRenderPass` で、URP もプラグインもこの値を読まないので描画は変わらない。`CameraAntialiasingOverride` の項目にしても、URP が毎フレーム書き直すので「外が書いた値」として残り、戻せない
+- 2026-12-04 / URP 画質向上 Unit 4 / code-review（両側とも codex-review、gpt-6.1-sol）: 機能面 REQUEST CHANGES（MID 2・LOW 2）、可読性 APPROVE WITH COMMENTS（LOW 4）。取り込み 8 件: `ValueOverride.Release` は書き戻しに成功してから未所有にする（失敗した項目は次の `Release` でやり直せる）、`Apply` は書き込みが例外を投げても読み直した値を「最後に書いた値」にする、`OverrideTarget.Item` の読み書きのデリゲートを 1 回だけ作る（毎フレームの割り当てを無くす）、`AntialiasingPlan`・`RenderScalePlan` の既定値のインスタンス生成と `Enum.IsDefined` を範囲の比較に替える、使われていない `original` を消す、処理を言い換えたコメント 3 か所を消す
+- 2026-12-04 / URP 画質向上 Unit 4 / code-review の却下: 「書き戻しに失敗したコントローラーを Manager が次のフレーム以降も再試行する経路」（MID の一部）。Unity のカメラと URP アセットのプロパティの書き込みが例外を投げる条件が見当たらず、`OverrideTarget.Use` と次の `Restore` でやり直せるようにしたので足りると判断した
 
 ## ユーザーの判断待ち
 

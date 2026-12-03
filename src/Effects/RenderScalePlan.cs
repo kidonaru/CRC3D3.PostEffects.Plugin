@@ -40,9 +40,10 @@ namespace CRC3D3.PostEffects.Plugin
             return new RenderScalePlan
             {
                 scale = scale,
-                filter = Enum.IsDefined(typeof(RenderUpscaleFilter), setting.filter)
+                // Enum.IsDefined は採らない。有効な間は毎フレーム呼ばれ、そのたびに列挙値のボックス化で割り当てが出る
+                filter = setting.filter >= RenderUpscaleFilter.Auto && setting.filter <= RenderUpscaleFilter.Fsr
                     ? setting.filter
-                    : new RenderScaleSetting().filter,
+                    : RenderUpscaleFilter.Auto,
                 ownsScale = true,
                 ownsFilter = scale < 1f,
             };

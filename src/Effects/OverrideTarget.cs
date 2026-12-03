@@ -45,7 +45,7 @@ namespace CRC3D3.PostEffects.Plugin
 
         /// <summary>
         /// 全項目を手放す。対象が生きていれば項目ごとに元へ戻し、破棄済みなら書かずに忘れる。何度呼んでもよい。
-        /// 1 つの項目の書き戻しが例外を投げても、残りの項目は手放してから最初の例外を投げ直す
+        /// 1 つの項目の書き戻しが例外を投げても、残りの項目は手放してから最初の例外を投げ直す (失敗した項目は所有したままで、次の呼び出しでやり直す)
         /// </summary>
         public void ReleaseAll()
         {
@@ -83,18 +83,22 @@ namespace CRC3D3.PostEffects.Plugin
             private readonly Action<TTarget, T> _write;
             private readonly ValueOverride<T> _override = new ValueOverride<T>();
 
+            // Apply / Release のたびに対象を捕まえるラムダを作る形は採らない。有効な間は毎フレーム呼ばれ、そのたびに割り当てが出る
+            private readonly Func<T> _readBound;
+            private readonly Action<T> _writeBound;
+            private TTarget _bound;
+
             internal Item(OverrideTarget<TTarget> owner, Func<TTarget, T> read, Action<TTarget, T> write)
             {
                 _owner = owner;
                 _read = read;
                 _write = write;
+                _readBound = () => _read(_bound);
+                _writeBound = v => _write(_bound, v);
             }
 
             /// <summary>書き換えていて、まだ元へ戻していないか</summary>
             public bool isOwned => _override.isOwned;
-
-            /// <summary>書き換える前の値。未所有のときは意味を持たない</summary>
-            public T original => _override.original;
 
             /// <summary>今の対象へ value を書く。対象が null・破棄済みなら何もしない</summary>
             public void Apply(T value)
@@ -104,7 +108,15 @@ namespace CRC3D3.PostEffects.Plugin
                 {
                     return;
                 }
-                _override.Apply(() => _read(target), v => _write(target, v), value);
+                _bound = target;
+                try
+                {
+                    _override.Apply(_readBound, _writeBound, value);
+                }
+                finally
+                {
+                    _bound = null;
+                }
             }
 
             /// <summary>
@@ -122,7 +134,15 @@ namespace CRC3D3.PostEffects.Plugin
                     _override.Forget();
                     return;
                 }
-                _override.Release(() => _read(target), v => _write(target, v));
+                _bound = target;
+                try
+                {
+                    _override.Release(_readBound, _writeBound);
+                }
+                finally
+                {
+                    _bound = null;
+                }
             }
         }
     }

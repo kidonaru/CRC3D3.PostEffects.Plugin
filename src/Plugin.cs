@@ -73,7 +73,6 @@ namespace CRC3D3.PostEffects.Plugin
 
         private bool _initialized = false;
 
-        // 前のフレームまで pluginEnabled が true でエフェクトを適用していたか。false へ変わったフレームで 1 回だけ元へ戻す
         private bool _appliedWhileEnabled = false;
 
         private void Awake()

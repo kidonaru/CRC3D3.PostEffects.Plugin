@@ -1,6 +1,4 @@
 // URP に無い _CameraDepthNormalsTexture を、旧来と同じ符号化で作る。
-// 法線は _UseUrpNormals が立っていれば URP の法線プリパス (_CameraNormalsTexture、ワールド空間) をビュー空間へ回して使い、
-// その画素に法線が無いとき (長さ 0.5 以下) と _UseUrpNormals が 0 のときは、深度から復元したビュー空間位置の差分で求める
 Shader "Hidden/CRC3D3/DepthNormalsFromDepth"
 {
     SubShader

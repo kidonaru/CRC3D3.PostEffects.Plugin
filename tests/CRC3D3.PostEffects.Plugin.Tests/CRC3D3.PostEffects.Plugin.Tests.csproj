@@ -86,9 +86,7 @@
     <Compile Include="../../src/Effects/OverrideTracker.cs" Link="Linked/Effects/OverrideTracker.cs" />
     <Compile Include="../../src/Effects/ValueOverride.cs" Link="Linked/Effects/ValueOverride.cs" />
     <Compile Include="../../src/Effects/OverrideTarget.cs" Link="Linked/Effects/OverrideTarget.cs" />
-    <!-- AntialiasingSetting と列挙型は上の *Setting.cs のワイルドカードで入る -->
     <Compile Include="../../src/Effects/AntialiasingPlan.cs" Link="Linked/Effects/AntialiasingPlan.cs" />
-    <!-- RenderScaleSetting と列挙型は上の *Setting.cs のワイルドカードで入る -->
     <Compile Include="../../src/Effects/RenderScalePlan.cs" Link="Linked/Effects/RenderScalePlan.cs" />
     <Compile Include="../../src/Effects/WaterMaterialTagger.cs" Link="Linked/Effects/WaterMaterialTagger.cs" />
     <Compile Include="../../src/Effects/GameEffectSuppressor.cs" Link="Linked/Effects/GameEffectSuppressor.cs" />

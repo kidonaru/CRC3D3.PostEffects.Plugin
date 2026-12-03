@@ -43,26 +43,29 @@ namespace CRC3D3.PostEffects.Plugin
         /// <summary>カメラの taaSettings の 6 値を書き換えるか</summary>
         public bool ownsTaa => method == AntialiasingMethod.Taa;
 
+        // From のたびに既定値のインスタンスを作る形と Enum.IsDefined は採らない。有効な間は毎フレーム呼ばれ、そのたびに割り当てが出る
+        private static readonly AntialiasingSetting Defaults = new AntialiasingSetting();
+
         /// <summary>
         /// setting からカメラへ書く値を決める。XML は UI を通らないので、ここで範囲へ収め、NaN・無限大・未定義の列挙値は既定値にする。
         /// enabled が false なら何も所有しない
         /// </summary>
         public static AntialiasingPlan From(AntialiasingSetting setting, bool enabled)
         {
-            var defaults = new AntialiasingSetting();
-            var method = enabled && Enum.IsDefined(typeof(AntialiasingMethod), setting.method)
+            var defaults = Defaults;
+            var method = enabled && setting.method >= AntialiasingMethod.PostEffect && setting.method <= AntialiasingMethod.Taa
                 ? setting.method
                 : AntialiasingMethod.PostEffect;
 
             return new AntialiasingPlan
             {
                 method = method,
-                smaaQuality = Enum.IsDefined(typeof(SmaaQuality), setting.smaaQuality)
+                smaaQuality = setting.smaaQuality >= SmaaQuality.Low && setting.smaaQuality <= SmaaQuality.High
                     ? setting.smaaQuality
                     : defaults.smaaQuality,
                 taa = new TaaValues
                 {
-                    quality = Enum.IsDefined(typeof(TaaQuality), setting.taaQuality)
+                    quality = setting.taaQuality >= TaaQuality.VeryLow && setting.taaQuality <= TaaQuality.VeryHigh
                         ? setting.taaQuality
                         : defaults.taaQuality,
                     baseBlendFactor = 1f - Sanitize(setting.taaFrameInfluence, defaults.taaFrameInfluence,

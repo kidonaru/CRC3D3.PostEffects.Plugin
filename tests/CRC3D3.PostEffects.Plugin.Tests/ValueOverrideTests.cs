@@ -116,6 +116,57 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         }
 
         [Fact]
+        public void 値を変えてから例外を投げる書き込みでもReleaseで元の値を書く()
+        {
+            var o = new ValueOverride<float>();
+            _value = 0.3f;
+
+            Assert.Throws<InvalidOperationException>(() => o.Apply(() => _value, v =>
+            {
+                _value = v;
+                throw new InvalidOperationException();
+            }, 0.5f));
+            Assert.Equal(0.5f, _value);
+
+            Release(o);
+            Assert.Equal(0.3f, _value);
+            Assert.False(o.isOwned);
+        }
+
+        [Fact]
+        public void Releaseの読み取りが例外を投げたら所有したままで次のReleaseで戻す()
+        {
+            var o = new ValueOverride<float>();
+            _value = 0.3f;
+            Apply(o, 0.5f);
+
+            Assert.Throws<InvalidOperationException>(() =>
+                o.Release(() => throw new InvalidOperationException(), v => _value = v));
+            Assert.True(o.isOwned);
+            Assert.Equal(0.5f, _value);
+
+            Release(o);
+            Assert.Equal(0.3f, _value);
+            Assert.False(o.isOwned);
+        }
+
+        [Fact]
+        public void Releaseの書き込みが例外を投げたら所有したままで次のReleaseで戻す()
+        {
+            var o = new ValueOverride<float>();
+            _value = 0.3f;
+            Apply(o, 0.5f);
+
+            Assert.Throws<InvalidOperationException>(() =>
+                o.Release(() => _value, v => throw new InvalidOperationException()));
+            Assert.True(o.isOwned);
+
+            Release(o);
+            Assert.Equal(0.3f, _value);
+            Assert.False(o.isOwned);
+        }
+
+        [Fact]
         public void 今の値が要求値と同じなら書かない()
         {
             var o = new ValueOverride<float>();

@@ -216,7 +216,7 @@ public class RenderScaleSetting
 - [x] `docs/crc-porting-notes.md`: 「URP の `_CameraNormalsTexture` は使えない」の節を、Unit 1 の 1-d の結果で書き直す。TAA・レンダースケールで分かったことを足す
 - [x] `docs/progress.md`: 現在地・エフェクト一覧（`renderScale` を足して 50 件）・テスト件数・裁定を更新する
 - [x] ビルド警告 0、テスト全件成功
-- [ ] code-review スキルを通し、妥当な指摘を取り込む
+- [x] code-review スキルを通し、妥当な指摘を取り込む
 - [x] 全エフェクト OFF で、カメラの AA・MSAA・`taaSettings`、URP アセットの `renderScale`・`upscalingFilter` が起動直後の値と一致する
 
 ## 確かめられていないこと
