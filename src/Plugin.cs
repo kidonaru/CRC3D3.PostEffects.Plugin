@@ -73,6 +73,9 @@ namespace CRC3D3.PostEffects.Plugin
 
         private bool _initialized = false;
 
+        // 前のフレームまで pluginEnabled が true でエフェクトを適用していたか。false へ変わったフレームで 1 回だけ元へ戻す
+        private bool _appliedWhileEnabled = false;
+
         private void Awake()
         {
             Log = Logger;
@@ -122,10 +125,21 @@ namespace CRC3D3.PostEffects.Plugin
         {
             try
             {
-                if (!_initialized || !config.pluginEnabled)
+                if (!_initialized)
                 {
                     return;
                 }
+
+                if (!config.pluginEnabled)
+                {
+                    if (_appliedWhileEnabled)
+                    {
+                        _appliedWhileEnabled = false;
+                        postEffectManager.RestoreAll();
+                    }
+                    return;
+                }
+                _appliedWhileEnabled = true;
 
                 // エフェクトはウィンドウ非表示 (isEnable=false) 中でも適用し続ける。
                 // ゲーム側がカメラ設定を毎フレーム上書きするため LateUpdate で対抗する
