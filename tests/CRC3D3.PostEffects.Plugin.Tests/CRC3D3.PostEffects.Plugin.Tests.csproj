@@ -84,7 +84,8 @@
     <Compile Include="../../src/Effects/CortaoParameters.cs" Link="Linked/Effects/CortaoParameters.cs" />
     <Compile Include="../../src/Effects/CharacterMaskRequest.cs" Link="Linked/Effects/CharacterMaskRequest.cs" />
     <Compile Include="../../src/Effects/OverrideTracker.cs" Link="Linked/Effects/OverrideTracker.cs" />
-    <Compile Include="../../src/Effects/WaterMaterialTagger.cs" Link="Linked/Effects/WaterMaterialTagger.cs" />
+    <Compile Include="../../src/Effects/ValueOverride.cs" Link="Linked/Effects/ValueOverride.cs" />
+    <Compile Include="../../src/Effects/OverrideTarget.cs" Link="Linked/Effects/OverrideTarget.cs" />    <Compile Include="../../src/Effects/WaterMaterialTagger.cs" Link="Linked/Effects/WaterMaterialTagger.cs" />
     <Compile Include="../../src/Effects/GameEffectSuppressor.cs" Link="Linked/Effects/GameEffectSuppressor.cs" />
     <Compile Include="../../src/Manager/SceneCaptureImporter.cs" Link="Linked/Manager/SceneCaptureImporter.cs" />
     <Compile Include="../../src/Effects/PostEffectSettingsBase.cs" Link="Linked/Effects/PostEffectSettingsBase.cs" />
