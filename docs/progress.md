@@ -5,10 +5,10 @@
 
 ## 現在地
 
-- 進行中の計画: URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）。Unit 1・2 完了
-- 次にやること: **Unit 3（レンダースケール）**。ゲームの値を書いて戻す仕組みは `ValueOverride<T>`・`OverrideTarget<TTarget>`（Unit 2 で作った。下の Unit 2 の行を参照）を使う
-- テスト件数: 235
-- 最後に実機確認が通った時点: 2026-12-04 Unit 2 の SMAA / TAA（スロット 1 のラウンジ）
+- 進行中の計画: URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）。Unit 1〜3 完了、Unit 4 は code-review だけ残っている
+- 次にやること: **Unit 4 の code-review**（Unit 1〜3 の変更全体。依頼元が通す）。妥当な指摘を取り込んだら計画を完了にする
+- テスト件数: 257
+- 最後に実機確認が通った時点: 2026-12-04 Unit 3 のレンダースケール（スロット 1 のラウンジ）
 
 ## 計画の状態
 
@@ -20,7 +20,7 @@
 | 4 Hub 系 3 種 | `docs/superpowers/plans/2026-11-29-plan4-hub-effects.md` | 済 | 完了 |
 | 5 キャラマスク系 | `docs/superpowers/plans/2026-11-29-plan5-character-mask.md` | 済 | 完了（メイドでの確認と、光の筋が出ない配置の件は判断待ち） |
 | 6 内蔵エフェクト・取り込み・仕上げ | `docs/superpowers/plans/2026-11-29-plan6-game-effects-and-finish.md` | 済 | 完了（Alt+P・GUI と Config の自動保存の手での確認、フォトモードとの併用、サンプルの見比べは判断待ち） |
-| URP の機能を使った画質向上 | `docs/superpowers/plans/2026-12-03-urp-native-quality.md` | 済 | 進行中（Unit 1・2 完了） |
+| URP の機能を使った画質向上 | `docs/superpowers/plans/2026-12-03-urp-native-quality.md` | 済 | 進行中（Unit 1〜3 完了。Unit 4 は code-review だけ残っている） |
 
 ## 進行中の計画の Task
 
@@ -30,8 +30,8 @@
 |---|---|---|---|
 | 1 法線を URP の法線から作る | 完了 | dd1b410 | 下の「Unit 1 の実機確認」を参照 |
 | 2 SMAA / TAA | 完了 | f1e5164・fdd603b・daaf5e2・97532cc（記録はこのコミット） | 下の「Unit 2 の実機確認」を参照。Unit 3 が使う形は「Unit 2 で作ったゲームの値を戻す仕組み」 |
-| 3 レンダースケール | 未着手 | | |
-| 4 文書と最終確認 | 未着手 | | |
+| 3 レンダースケール | 完了 | fb11142（記録は Unit 4 の文書のコミット） | 下の「Unit 3 の実機確認」を参照 |
+| 4 文書と最終確認 | code-review 待ち | 文書のコミット | README・移植メモ・この台帳を更新した。ビルド警告 0、テスト 257 件成功。全エフェクト OFF でカメラと URP アセットの値が起動直後と一致（下の「Unit 4 の最終確認」）。code-review は依頼元が通す |
 
 計画 6 の Task 表（Task 1〜6）は計画 6 の計画書と git log（d3d8115〜c29b55b の台帳）に残っているので、ここは今の計画の Unit 表に置き換えた。
 
@@ -74,11 +74,32 @@ DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を
 - 2-g 合格。TAA のまま `QualitySettings.antiAliasing` と URP アセットの `msaaSampleCount` を 2、次に 0 と 1 にしても、`MotionVectorRenderPass` があり、色バッファ 1、TAA の蓄積 RT は毎フレーム更新された。8・8 へ戻した
 - 性能: 差なし。基準（変更前の DLL、ロード直後のカメラ、全エフェクトはサンプルCRC、AA OFF）15.747・15.774・17.501 ms（中央値 15.774、幅 1.754）。同じ条件の追加 2 回 14.511・15.616。変更後の `method = PostEffect` かつ OFF: 1 回目の DLL 15.374・13.850・15.961（中央値 15.374、差 −0.40）、最終の DLL 14.922・16.045・14.219（中央値 14.922、差 −0.85）。どちらも基準の幅より小さい。記録: SMAA ON 15.686・15.833・15.549、TAA ON（1 回目の DLL）14.682・15.803・15.560、TAA ON（最終）14.346・14.486・13.974。TAA は MSAA 8x を外すので ON の方が短いこともある。どの状態も 14〜16 ms で、エフェクトの有無で動かないので、フレーム時間を決めているのはゲーム自身の処理（推測。内訳は測っていない）。測る間はウィンドウを閉じ、`targetFrameRate` を −1 にした（後で 60 へ戻した）
 
+### Unit 3 の実機確認（2026-12-04、DLL b345a3c9…、スロット 1 のラウンジ、1920×1080、ウィンドウ）
+
+起動直後の値は URP アセットの `renderScale` 1.0・`upscalingFilter` Auto（カメラの AA の値は Unit 2 と同じ）。読み方: アセットの値は eval で直接、色バッファの大きさは `LegacyEffectPass.debugProbe` で描画ホストの一時 RT（`cameraTargetDescriptor` から作る）、`_CameraDepthTexture` はグローバルテクスチャの大きさ、画面は `WaitForEndOfFrame` の `ReadPixels`。画像はスクラッチ（`C:\Users\kidon\AppData\Local\Temp\claude\s\540457450126\scratchpad\unit3\`）と devbridge の保存先（`C:\Users\kidon\.claude\plugins\data\crc3d3-devbridge-crc3d3-devbridge\screenshots\`）に置いた。
+
+- 3-0 済み。eval でアセットを `renderScale` 0.9・`upscalingFilter` Linear にした（以下「R0」）。3-c の後、3-d の前に 1.0・Auto へ戻した
+- 3-a 合格。ON・1.5 倍で色バッファと `_CameraDepthTexture` が 2880×1620、フィルタは Linear のまま（所有しない）。OFF で R0 と一致（色・深度 1727×971）
+- 3-a2 合格。ON のまま 0.5 + FSR（0.5・FSR、960×540）→ 1.0（1.0・Linear、1920×1080）→ 1.5（1.5・Linear）→ 0.7（0.7・FSR、1343×755）→ 2.0（2.0・Linear、3840×2160）→ 0.96（1.0・Linear）→ OFF で R0 と一致
+- 3-b 合格。0.5 + FSR の ON から、`pluginEnabled = false`（次の確認で R0、744 フレーム後も R0。true へ戻すと再び 0.5・FSR）、`effectsEnabled = false`（R0。true で再び書く）、プリセット「デフォルト」の読み込み（R0、`renderScale` は無効・1.5 倍へ戻る）のどれでも元へ戻る
+- 3-c 合格。サンプルCRC の上で 0.5 倍 + FSR（capture-1796314027214-2097d1）、0.5 倍 + Point（capture-1796314039515-34e15e）、2.0 倍（capture-1796314042930-5b4e02）。真っ黒・上下反転・UI（時計・アイコン・吹き出し・操作の案内）の欠けなし。植物の葉の 400×225 の切り抜きは FSR（capture-1796314032157-8229d6）が輪郭を鋭くした滑らかな絵、Point（capture-1796314037214-6f66b6）は 2×2 画素のブロックで、見た目が違う。Player.log にも BepInEx のログにも例外なし
+- 3-d 合格。カメラをモブ（`MNpc_body005_z2_hair002_darkbrown`）の正面に置き、時間を止め、プリセット「デフォルト」の上で 1 つずつ ON にして、1.0 倍と 1.5 倍の画面の画素差の平均（0〜255）を出した。エフェクトなし 0.42、CORTAO 0.82、ブルーム 0.45、被写界深度 0.61、ディフュージョン（キャラに適用しない）0.61、TAA 0.48。各エフェクトは 1.0 倍のエフェクトなしとの差が 1.35〜5.14 で効いており、1.0 倍と 1.5 倍の差はエフェクトなしと同じ程度なので、ずれは無い。ディフュージョンはモブの範囲の差 0.80（1.0 倍）・0.83（1.5 倍）、壁の範囲 7.41・7.21 で、1.5 倍でもマスクがモブに合っている。並べた画像は `3d-sheet.png`（行: なし・CORTAO・ブルーム・被写界深度・ディフュージョン・TAA、左 1.0 倍・右 1.5 倍）、原寸は `<名前>-1.0.png`・`<名前>-1.5.png`。例外なし
+- 3-e 合格。サンプルCRC・1.5 倍で解像度を 1280×720 にすると色・深度 1920×1080（capture-1796314174419-fe4684）、1920×1080 へ戻すと 2880×1620（capture-1796314180393-bbc051）。崩れなし
+- UI: 「その他」に「レンダースケール」が出る。0.5 倍では「倍率」と「拡大の方法」（capture-1796314203365-ca9dd3）、1.5 倍では「倍率」だけ（capture-1796314206642-1e2df1）。合成入力が届かないので、スライダーとコンボの操作は eval で設定を書いて代えた。リセット（`ResetSetting`）は ON のまま 1.5 倍・自動へ戻した
+- 性能: 差なし。基準（変更前の DLL、親の作業でロード済みのスロット 1、サンプルCRC、ウィンドウを閉じて）14.811・14.196・15.685 ms（中央値 14.811、幅 1.489）。変更後（配備の再起動とロード後、ロード直後のカメラ）の OFF 15.022・13.784・14.202（中央値 14.202、差 −0.61、幅より小さい）。記録: 1.5 倍 14.843・13.570・13.440、2.0 倍 14.144・13.617・13.955。倍率を上げてもフレーム時間が変わらないので、ProfilerRecorder で 300 フレームの平均を 1 回ずつ取った: `GPU Frame Time` は OFF 3.15・1.5 倍 3.87・2.0 倍 6.46 ms、`Main Thread` は 14.05〜14.55 ms。この場面はメインスレッドで決まっていて、2.0 倍でも GPU に余裕がある。測る間は `targetFrameRate` を −1 にした（後で 60 へ戻した）
+
+### Unit 4 の最終確認（2026-12-04、DLL b345a3c9…）
+
+- ビルド警告 0、テスト 257 件成功
+- 確認の後、全エフェクト OFF（プリセット「デフォルト」）で、カメラの `antialiasing` None・`antialiasingQuality` High・`allowMSAA` true・`taaSettings` (High, 0.9, 1, 0, 0.9, 0)、`QualitySettings.antiAliasing` 8、URP アセットの `msaaSampleCount` 8・`renderScale` 1・`upscalingFilter` Auto。起動直後の値と一致
+- カメラの `depthTextureMode` は `Depth, MotionVectors` が残っていた。3-d で TAA を使ったとき、URP の `MotionVectorRenderPass` が `camera.depthTextureMode |= Depth | MotionVectors` を書き、戻さないため（URP の DLL で確かめた。URP の中で `depthTextureMode` に触るのはこの書き込みだけで、読むところは無い）。eval で None へ戻し、レンダースケールだけを ON・OFF しても None のままだった。下の裁定を参照
+- 確認の後、カメラの位置と `CameraMain`・`FPSCamera`、`Time.timeScale`、解像度、`targetFrameRate`（60）を戻し、プリセット「サンプルCRC」を読み直した
+
 計画 1 の Task は全 8 件完了（最終コミット b69c15b）。計画 2 の Task は全 7 件完了（最終コミット 1548d37）。計画 3 の Task は全 7 件完了（最終コミット 43b751f）。計画 4 の Task は全 3 件完了（最終コミット 4c910d2）。計画 5 の Task は全 10 件完了（最終コミット 0a7b43a。Task 9・10 の記録は bcda17d・0a7b43a、光の筋の調査は ce8fa38）。計画 6 の Task は全 6 件完了（最終コミットは Task 6 のコミット）。
 
 ## エフェクト一覧
 
-参照元 `PostEffectManager.Init` の全登録 49 件（登録順）。振り分けは `docs/roadmap.md` の規則と、計画 2 冒頭の「迷ったものの扱い」に従う。
+参照元 `PostEffectManager.Init` の全登録 49 件と、CRC で足した `renderScale` の 50 件（登録順）。振り分けは `docs/roadmap.md` の規則と、計画 2 冒頭の「迷ったものの扱い」に従う。
 
 | ID | 表示名 | カテゴリ | 担当計画 | 状態 |
 |---|---|---|---|---|
@@ -124,6 +145,7 @@ DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を
 | `obscurance` | 環境遮蔽 | Fog | 3 | 完了 |
 | `distanceFog` | 距離フォグ | Fog | 4 | 完了 |
 | `gameEffect` | ゲーム標準エフェクト無効化 | Other | 6 | 完了 |
+| `renderScale` | レンダースケール | Other | URP の機能を使った画質向上 | 完了 |
 | `motionBlur` | モーションブラー | Other | 2 | 完了 |
 | `antialiasing` | アンチエイリアス | Other | 2 | 完了 |
 | `filmicLetterBox` | レターボックス | Other | 2 | 完了 |
@@ -314,6 +336,12 @@ DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を
 - 2026-12-04 / URP の機能を使った画質向上 Unit 2 / TAA を始めるときの `resetHistory` は書かない。URP は TAA が止まったフレームで蓄積 RT を手放し、次に確保したときに履歴を捨てる（2-e2 で、OFF の間にカメラを動かしても前の絵が残らないことを確かめた）
 - 2026-12-04 / URP の機能を使った画質向上 Unit 2 / 2-e の「キャラマスクを使うエフェクト」は、スロット 1 にマスクの対象が映らない（メイドはゲームが隠し、主人公は一人称で隠れている。モブはマスクに入らない）ので、主人公の Renderer の `forceRenderingOff` を一時的に外して確かめ、元へ戻した。2-f の「動くキャラ」は歩くキャラが居ないので、モブを eval で動かして代えた
 - 2026-12-04 / URP の機能を使った画質向上 Unit 2 / 性能は同じ条件でも 1 回ごとに 14〜17.5 ms とばらつき、基準の幅が 1.75 ms あった。計画の式（変更後の中央値 − 基準の中央値）は −0.40・−0.85 ms で、どちらも幅より小さいので「差なし」とした
+- 2026-12-04 / URP の機能を使った画質向上 Unit 3 / `RenderScalePlan` は有効なら倍率を常に所有する（1.0 にそろえた倍率でも 1.0 を書く）。ユーザーが 1.0 を選んだら、ゲームや他の MOD の値に関わらず等倍で描くため。NaN・無限大は計画どおり既定の 1.5 ではなく 1.0 にする
+- 2026-12-04 / URP の機能を使った画質向上 Unit 3 / 「拡大の方法」の表示名は URP の Inspector に合わせて自動・バイリニア・ニアレストネイバー・FSR 1.0 にした。XML の値は `Auto`・`Linear`・`Point`・`Fsr`（`RenderUpscaleFilter`）
+- 2026-12-04 / URP の機能を使った画質向上 Unit 3 / 3-d の「キャラマスクを使うエフェクト」は、ディフュージョンの「キャラに適用しない」をモブの正面で確かめた。モブはキャラマスクに入る（計画外の修正、2026-11-30）ので、主人公の Renderer を触らずに済む。3-0 の値（0.9・Linear）は 3-c の後で 1.0・Auto へ戻し、3-d は等倍と 1.5 倍を比べた
+- 2026-12-04 / URP の機能を使った画質向上 Unit 3 / 性能の基準は配備前の DLL で、変更後は再起動とロードの後で測った（Unit 1・2 と同じく場面が変わる）。差 −0.61 ms は基準の幅より小さいので差なし。倍率でフレーム時間が変わらない理由は ProfilerRecorder の `GPU Frame Time` で確かめた（Unit 3 の行）
+- 2026-12-04 / URP の機能を使った画質向上 Unit 4 / README には収録エフェクトの一覧が無い（一覧と使い方はドキュメントサイトにある）ので、「URP の機能を使う設定」の節を足してレンダースケール・SMAA / TAA と TAA の制約・法線の作り方を書いた。ドキュメントサイト（別リポジトリ）の更新はこの計画の範囲外
+- 2026-12-04 / URP の機能を使った画質向上 Unit 4 / TAA の後にカメラの `depthTextureMode` に `Depth, MotionVectors` が残る件は直さない。書くのは URP の `MotionVectorRenderPass` で、URP もプラグインもこの値を読まないので描画は変わらない。`CameraAntialiasingOverride` の項目にしても、URP が毎フレーム書き直すので「外が書いた値」として残り、戻せない
 
 ## ユーザーの判断待ち
 

@@ -287,3 +287,22 @@ string.Join(",", ((System.Collections.Generic.List<UnityEngine.Rendering.Univers
 - 重みは切り替わりの途中で和が 1 にならない（17.5 時で朝夕 0.55・夜 0.45 のように 2 つが混ざる）。和で割って加重平均する
 - ゲームのフォグ色は `RenderSettings.fogColor` に毎フレーム書かれる（昼 `(0.66, 0.99, 1.0)`、17.5 時 `(0.54, 0.27, 0.09)`、夜 `(0.02, 0.02, 0.07)`、アルファは 0.4 固定）。曇りの混ざり込みがここに入るかは確かめていない
 - 実機で時刻を動かすときは `isSynchroWithGameTime = false`・`timeSpeed = 0` にしてから `nowTime` を書く。同期を外しただけでは速さに従って進む。戻すときに同期を戻すと、時刻はゲームの時計へ合わせ直される
+
+## URP の SMAA・TAA（URP の機能を使った画質向上の計画 Unit 2、2026-12-04）
+
+- カメラの `antialiasing = TemporalAntiAliasing` だけでは TAA は走らない。URP は色バッファに MSAA があると TAA を止める（CRC は MSAA 8x）。`camera.allowMSAA = false` にすると `MotionVectorRenderPass@401` が積まれ、色バッファの `antiAliasing` が 1 になり、TAA が走る
+- TAA の設定は `UniversalAdditionalCameraData.taaSettings`（`ref TemporalAA.Settings`）。`baseBlendFactor` は setter の中で `1 - frameInfluence` として持つので、書いた値と読み直した値がずれうる。書いた値の所有は、読み直した値で比べる（`ValueOverride<T>`）
+- **ゲームの影のパスが TAA のジッターを外す**。`DirectionalLightCustomShadowRendererFeature` の `CustomRenderPass`（`BeforeRenderingOpaques`、`DrawObjectsPass` の直前）が影を描いた後で `cmd.SetViewProjectionMatrices(camera.worldToCameraMatrix, camera.projectionMatrix)` を呼び、ジッターの無い行列に戻す。そのままでは TAA は MSAA を外すだけで輪郭を滑らかにしない。`TaaJitterRestorer` が Harmony の postfix でジッター付きの行列（`cameraData.GetProjectionMatrix()`）を設定し直す
+- キャラのシェーダー `MyURP/MyURPShader` に `MotionVectors` パスが無い（`FindPass` が −1）。カメラの動きは `_MotionVectorTexture` に入るが、キャラ自身の動きは入らない。モブを横へ 0.02 m/フレーム動かしても残像は見えなかった。歩く・踊るキャラの手足は確かめていない
+- URP は TAA が止まったフレームで蓄積 RT を手放し、次に確保したときに履歴を捨てる。OFF → ON・手法の切り替え・解像度の変更の後に前の絵は残らない
+- URP の `MotionVectorRenderPass` は、走るたびに `camera.depthTextureMode |= Depth | MotionVectors` を書き、戻さない。TAA を一度でも使うと、OFF の後もカメラの `depthTextureMode` に `Depth, MotionVectors` が残る。URP もプラグインもこの値を読まない（URP の中で `depthTextureMode` に触るのはこの書き込みだけ）ので、描画には影響しない
+- SMAA・TAA は `PostProcessPass@550` の中で走る。プラグインのポスト処理後の段（600）はその後に掛かる
+
+## レンダースケール（URP の機能を使った画質向上の計画 Unit 3、2026-12-04）
+
+- ゲームは URP アセットの `renderScale` を書かない（`ApplicationConfigManager` はオプション変更時に MSAA の段数だけを書く）。プラグインが `UniversalRenderPipeline.asset` の `renderScale`・`upscalingFilter` を書き、OFF で元へ戻す。アセットはメモリ上の値で、ファイルには残らない
+- 1920×1080 で、色バッファと `_CameraDepthTexture` の大きさは 0.5 倍 960×540、0.7 倍 1343×755、0.9 倍 1727×971、1.5 倍 2880×1620、2.0 倍 3840×2160（端数は切り捨て）。解像度を 1280×720 に変えると 1.5 倍で 1920×1080 になり、戻すと 2880×1620 に戻る
+- URP は 1.0 との差が 0.05 未満の倍率を 1.0 として扱う。等倍でも `upscalingFilter` が FSR なら拡大の処理を通すので、プラグインは倍率が 1.0 未満のときだけ拡大の方法を書く
+- 1.5 倍で、環境遮蔽（CORTAO）・ブルーム・被写界深度・キャラ除外マスク（ディフュージョンの「キャラに適用しない」）・TAA のどれもずれない。描画ホストの一時 RT・深度法線・キャラマスク・水マスクは `cameraTargetDescriptor`（倍率を掛けた大きさ）で作るので、倍率に追従する
+- ゲームの UI（時計・吹き出し・操作の案内）は倍率の影響を受けない
+- スロット 1 のラウンジ（サンプルCRC）のフレーム時間は、1.0・1.5・2.0 倍のどれも 13.4〜15.0 ms で変わらない。ProfilerRecorder の `GPU Frame Time` は 1.0 倍 3.15 ms、1.5 倍 3.87 ms、2.0 倍 6.46 ms で、メインスレッドが 14 ms 前後かかっている。この場面ではフレーム時間を決めているのは CPU 側で、2.0 倍でも GPU に余裕がある（GPU の遅いマシンでは重くなる）

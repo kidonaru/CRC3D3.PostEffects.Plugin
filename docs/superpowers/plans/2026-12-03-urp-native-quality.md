@@ -191,33 +191,33 @@ public class RenderScaleSetting
 
 **作業**
 
-- [ ] 作業前の基準値を測る
-- [ ] `RenderScaleSetting`・`RenderScalePlan`・`RenderScaleController` を書き、`EffectSettings` と `PostEffectManager.Init` の Other に登録する（`gameEffect` の次）
-- [ ] `src/PostEffectsPreset.cs` に初期化子付きの `renderScale` フィールドを足す（プリセットの読み書きはこのクラスのフィールドを起点に対応を組むので、`EffectSettings` に足すだけでは保存されない）。リセットとコピーに新しい要素が入ることも確かめる
-- [ ] SceneCapture の取り込みには対応する定義を作らない。取り込んだとき `renderScale` が無効へ戻ることだけ確かめる
-- [ ] テストの `.csproj` に `RenderScalePlan`・`RenderScaleSetting`・enum のリンクを足す
-- [ ] UI: 「倍率」のスライダー（0.5〜2.0、既定 1.5）と「拡大の方法」
-- [ ] 単体テスト: `RenderScalePlan`（範囲・NaN、0.96 と 1.04 が 1.0 になる、1.0 以上でフィルタを所有しない）、`PresetXmlTests`（`renderScale` の無い XML が無効、読み書き、プリセットへの取り込みと適用の往復）
+- [x] 作業前の基準値を測る
+- [x] `RenderScaleSetting`・`RenderScalePlan`・`RenderScaleController` を書き、`EffectSettings` と `PostEffectManager.Init` の Other に登録する（`gameEffect` の次）
+- [x] `src/PostEffectsPreset.cs` に初期化子付きの `renderScale` フィールドを足す（プリセットの読み書きはこのクラスのフィールドを起点に対応を組むので、`EffectSettings` に足すだけでは保存されない）。リセットとコピーに新しい要素が入ることも確かめる
+- [x] SceneCapture の取り込みには対応する定義を作らない。取り込んだとき `renderScale` が無効へ戻ることだけ確かめる
+- [x] テストの `.csproj` に `RenderScalePlan`・`RenderScaleSetting`・enum のリンクを足す
+- [x] UI: 「倍率」のスライダー（0.5〜2.0、既定 1.5）と「拡大の方法」
+- [x] 単体テスト: `RenderScalePlan`（範囲・NaN、0.96 と 1.04 が 1.0 になる、1.0 以上でフィルタを所有しない）、`PresetXmlTests`（`renderScale` の無い XML が無効、読み書き、プリセットへの取り込みと適用の往復）
 
 **実機確認（合格の条件）**
 
-- [ ] 3-0 確認の前に、アセットの元の値を既定でない値にしておく（eval で `renderScale = 0.9`、`upscalingFilter = Linear`）。以下の「元へ戻る」はこの値と一致することで見る。全部終えたら 1.0・Auto へ戻す
-- [ ] 3-a ON・1.5 倍で、色バッファと `_CameraDepthTexture` が 2880×1620。OFF で 3-0 の値へ戻る
-- [ ] 3-a2 ON のまま 0.5 + FSR → 1.0 → 1.5 と動かす。1.0 以上では `upscalingFilter` が 3-0 の値（Linear）へ戻っている。倍率を何度動かしても、OFF で戻る値は 3-0 の値のまま
-- [ ] 3-b `pluginEnabled = false`、`effectsEnabled = false`、プリセット「デフォルト」の読み込みのどれでも元へ戻る
-- [ ] 3-c 0.5 倍 + FSR、0.5 倍 + Point、2.0 倍で、真っ黒・上下反転・UI の欠け・例外が無い。0.5 倍の Point と FSR は見た目が違う
-- [ ] 3-d 1.5 倍で、環境遮蔽（CORTAO）・ブルーム・被写界深度・キャラマスクを使うエフェクト・Unit 2 の TAA を 1 つずつ重ねて、ずれ・例外が無い
-- [ ] 3-e 解像度を 1280×720 へ変えて戻しても崩れない
-- [ ] 性能: OFF の状態が基準値と差なし（+0.3 ms 以内）。1.5 倍・2.0 倍の ON の値は記録だけする
+- [x] 3-0 確認の前に、アセットの元の値を既定でない値にしておく（eval で `renderScale = 0.9`、`upscalingFilter = Linear`）。以下の「元へ戻る」はこの値と一致することで見る。全部終えたら 1.0・Auto へ戻す
+- [x] 3-a ON・1.5 倍で、色バッファと `_CameraDepthTexture` が 2880×1620。OFF で 3-0 の値へ戻る
+- [x] 3-a2 ON のまま 0.5 + FSR → 1.0 → 1.5 と動かす。1.0 以上では `upscalingFilter` が 3-0 の値（Linear）へ戻っている。倍率を何度動かしても、OFF で戻る値は 3-0 の値のまま
+- [x] 3-b `pluginEnabled = false`、`effectsEnabled = false`、プリセット「デフォルト」の読み込みのどれでも元へ戻る
+- [x] 3-c 0.5 倍 + FSR、0.5 倍 + Point、2.0 倍で、真っ黒・上下反転・UI の欠け・例外が無い。0.5 倍の Point と FSR は見た目が違う
+- [x] 3-d 1.5 倍で、環境遮蔽（CORTAO）・ブルーム・被写界深度・キャラマスクを使うエフェクト・Unit 2 の TAA を 1 つずつ重ねて、ずれ・例外が無い
+- [x] 3-e 解像度を 1280×720 へ変えて戻しても崩れない
+- [x] 性能: OFF の状態が基準値と差なし（+0.3 ms 以内）。1.5 倍・2.0 倍の ON の値は記録だけする
 
 ## Unit 4: 文書と最終確認
 
-- [ ] `README.md`: 収録エフェクトに「レンダースケール」、アンチエイリアスの SMAA / TAA（TAA は MSAA が無効になる・動くキャラで尾を引くことがある）、設定の「法線の作り方」を足す
-- [ ] `docs/crc-porting-notes.md`: 「URP の `_CameraNormalsTexture` は使えない」の節を、Unit 1 の 1-d の結果で書き直す。TAA・レンダースケールで分かったことを足す
-- [ ] `docs/progress.md`: 現在地・エフェクト一覧（`renderScale` を足して 50 件）・テスト件数・裁定を更新する
-- [ ] ビルド警告 0、テスト全件成功
+- [x] `README.md`: 収録エフェクトに「レンダースケール」、アンチエイリアスの SMAA / TAA（TAA は MSAA が無効になる・動くキャラで尾を引くことがある）、設定の「法線の作り方」を足す
+- [x] `docs/crc-porting-notes.md`: 「URP の `_CameraNormalsTexture` は使えない」の節を、Unit 1 の 1-d の結果で書き直す。TAA・レンダースケールで分かったことを足す
+- [x] `docs/progress.md`: 現在地・エフェクト一覧（`renderScale` を足して 50 件）・テスト件数・裁定を更新する
+- [x] ビルド警告 0、テスト全件成功
 - [ ] code-review スキルを通し、妥当な指摘を取り込む
-- [ ] 全エフェクト OFF で、カメラの AA・MSAA・`taaSettings`、URP アセットの `renderScale`・`upscalingFilter` が起動直後の値と一致する
+- [x] 全エフェクト OFF で、カメラの AA・MSAA・`taaSettings`、URP アセットの `renderScale`・`upscalingFilter` が起動直後の値と一致する
 
 ## 確かめられていないこと
 
