@@ -57,6 +57,13 @@ namespace CRC3D3.PostEffects.Plugin
 
         private readonly UIScaleSliderRow _uiScaleRow = new UIScaleSliderRow();
 
+        private readonly GUIComboBox<NormalSource> _normalSourceComboBox = new GUIComboBox<NormalSource>
+        {
+            items = MTEUtils.GetEnumValues<NormalSource>(),
+            getName = (source, _) => source == NormalSource.Urp ? "URP の法線" : "深度から復元",
+            buttonSize = new Vector2(160, 20),
+        };
+
         // エフェクト行右端のボタン (コピー/ペースト/リセット) 1 個分の幅
         private const float ROW_BUTTON_WIDTH = 60f;
 
@@ -214,7 +221,7 @@ namespace CRC3D3.PostEffects.Plugin
             }
         }
 
-        /// <summary>設定モード。UI 倍率</summary>
+        /// <summary>設定モード。UI 倍率と法線の作り方</summary>
         private void DrawSettingContent(GUIView view)
         {
             _uiScaleRow.Draw(view, "UI 倍率 %", 80, UIScaleClient.Resolve(config.uiScale), UIScaleClient.isScaleEditable);
@@ -222,6 +229,15 @@ namespace CRC3D3.PostEffects.Plugin
             {
                 view.DrawLabel(UIScaleClient.followingHostMessage, -1, 20, textColor: Color.gray);
             }
+
+            view.BeginHorizontal();
+            {
+                view.DrawLabel("法線の作り方", 80, 20);
+                _normalSourceComboBox.currentIndex = (int)config.normalSource;
+                _normalSourceComboBox.onSelected = (source, _) => { config.normalSource = source; config.dirty = true; };
+                _normalSourceComboBox.DrawButton(view);
+            }
+            view.EndLayout();
         }
 
         // 現在位置からビューの下端までをスクロール領域に充てる

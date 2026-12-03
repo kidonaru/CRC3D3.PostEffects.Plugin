@@ -10,7 +10,7 @@ namespace CRC3D3.PostEffects.Plugin
         None = 0,
         /// <summary>_CameraDepthTexture</summary>
         Depth = 1,
-        /// <summary>_CameraDepthNormalsTexture (プラグインが深度から作る)</summary>
+        /// <summary>_CameraDepthNormalsTexture (プラグインが深度と URP の法線から作る)</summary>
         Normals = 2,
         DepthNormals = Depth | Normals,
     }

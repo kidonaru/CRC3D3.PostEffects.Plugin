@@ -88,23 +88,23 @@ public NormalSource normalSource = NormalSource.Urp;   // XmlType("NormalSource"
 
 **作業**
 
-- [ ] 作業前の基準値を測る（上の測り方。環境遮蔽 CORTAO が ON のプリセットで）
-- [ ] `DepthNormalsFromDepth.shader`: `_CameraNormalsTexture` と `_WorldToView`（`camera.worldToCameraMatrix`。カメラが -Z を向くビュー空間で、今の復元と同じ向き）を足し、`_UseUrpNormals`（float）で切り替える。法線は方向として `normalize(mul((float3x3)_WorldToView, normalWS))` で回す。回した後、今の復元と同じく `dot(n, p) > 0` ならカメラ側へ反転する（両面の材質がプリパスで裏向きの法線を書く場合に備える）。符号化（`EncodeDepthNormal`）と深度の扱いは変えない
-- [ ] `DepthNormalsSupplier.Supply`: `Config.normalSource` に応じて `_UseUrpNormals` と `_WorldToView` を渡す。`_CameraNormalsTexture` が null のフレームは復元にする
-- [ ] `LegacyEffectPass.SetRequestedInput`: 法線が要り、`normalSource == Urp` のとき `ScriptableRenderPassInput.Normal` も頼む（今は DBuffer のために毎フレームあるが、当てにしない）
-- [ ] 設定タブに「法線の作り方」（URP の法線 / 深度から復元）のコンボを足す。ツールチップか横の説明は足さない（既存の行と同じ形）
-- [ ] `tools/build-shaders.ps1` で `crcposteffects` を作り直し、`assets/PostEffects/Shaders/` ごとコミットする
-- [ ] 単体テスト: `ConfigXmlTests` に、`normalSource` の無い XML が `Urp` になること、`Depth` を書いて読めることを足す
+- [x] 作業前の基準値を測る（上の測り方。環境遮蔽 CORTAO が ON のプリセットで）
+- [x] `DepthNormalsFromDepth.shader`: `_CameraNormalsTexture` と `_WorldToView`（`camera.worldToCameraMatrix`。カメラが -Z を向くビュー空間で、今の復元と同じ向き）を足し、`_UseUrpNormals`（float）で切り替える。法線は方向として `normalize(mul((float3x3)_WorldToView, normalWS))` で回す。回した後、今の復元と同じく `dot(n, p) > 0` ならカメラ側へ反転する（両面の材質がプリパスで裏向きの法線を書く場合に備える）。符号化（`EncodeDepthNormal`）と深度の扱いは変えない
+- [x] `DepthNormalsSupplier.Supply`: `Config.normalSource` に応じて `_UseUrpNormals` と `_WorldToView` を渡す。`_CameraNormalsTexture` が null のフレームは復元にする
+- [x] `LegacyEffectPass.SetRequestedInput`: 法線が要り、`normalSource == Urp` のとき `ScriptableRenderPassInput.Normal` も頼む（今は DBuffer のために毎フレームあるが、当てにしない）
+- [x] 設定タブに「法線の作り方」（URP の法線 / 深度から復元）のコンボを足す。ツールチップか横の説明は足さない（既存の行と同じ形）
+- [x] `tools/build-shaders.ps1` で `crcposteffects` を作り直し、`assets/PostEffects/Shaders/` ごとコミットする
+- [x] 単体テスト: `ConfigXmlTests` に、`normalSource` の無い XML が `Urp` になること、`Depth` を書いて読めることを足す
 
 **実機確認（合格の条件）**
 
-- [ ] 1-a スロット 1 のラウンジで、`_CameraDepthNormalsTexture` を `Urp` と `Depth` の両方で `ARGB32` のまま読み、`DecodeViewNormalStereo` 相当で戻して比べる。床・壁・天井の平らな面の中央（各 3 点）で、法線の差（成分ごとの絶対差）が 0.05 以下。向きが逆（符号が反転）なら不合格。カメラを 90 度回した向き（`CameraMain` と `FPSCamera` を一時的に止めて transform を書く）と、斜めに見下ろした向きでも同じ比較をする（ワールド → ビューの回し忘れ・転置はカメラを回すと出る）
-- [ ] 1-a2 画面全体で、`Urp` と `Depth` の法線の内積が 0 未満（向きが逆）の画素の割合を数える。輪郭を除いて 1% を超えたら原因を調べる（植物の葉など両面の材質）
-- [ ] 1-b 同じ場面でモブの体・椅子の背の画素を拡大した法線の画像を 2 枚撮る。`Urp` では三角形の面の段が見えず、`Depth` では見える
-- [ ] 1-c 環境遮蔽（CORTAO、Kino の両方）・輪郭検出（法線を使うモード）・折り目・リムライトを 1 つずつ ON にして、真っ黒・上下反転・例外が無い。CORTAO は `Urp` と `Depth` のスクリーンショットを並べて、椅子やモブの面の縞が減っている
-- [ ] 1-d スロット 0 の部屋（移植メモで「使えない」と書いた場面）と、空が見える屋外で、`_CameraNormalsTexture` を `ARGBFloat` 経由で読み、深度と突き合わせて次の 2 つを数える: (i) 深度は物があるのに法線の長さが 0.5 以下の画素、(ii) 深度は背景（空）なのに法線の長さが 0.5 を超える画素。(i) の画素は復元に落ちていること（法線が (0,0,1) 固定などになっていないこと）を画像で見る。パスの並びから、深度テクスチャが法線と同じプリパス由来か（`CopyDepthPass` が不透明の描画より前か）も記録する。同じプリパス由来なら、法線を書かない物は深度にも入らないので、手前の物の深度に奥の物の法線が付く食い違いは起きない。別由来だった場合は、食い違う材質を移植メモに書き、既定を `Depth` にするかをユーザーの判断待ちにする
-- [ ] 1-e 全エフェクト OFF でパスが積まれず、カメラは `depthTextureMode` None・`requiresDepthTexture` false のまま
-- [ ] 性能: 上の測り方で `Urp` と基準を比べる。`ScriptableRenderPassInput.Normal` を頼む前後でパスの並びが変わらないこと（プリパスが増えていないこと）も記録する。増えていた場合はその分の時間を別に書く
+- [x] （一部不合格: 斜めに見上げた天井。`docs/progress.md` の Unit 1 の行）1-a スロット 1 のラウンジで、`_CameraDepthNormalsTexture` を `Urp` と `Depth` の両方で `ARGB32` のまま読み、`DecodeViewNormalStereo` 相当で戻して比べる。床・壁・天井の平らな面の中央（各 3 点）で、法線の差（成分ごとの絶対差）が 0.05 以下。向きが逆（符号が反転）なら不合格。カメラを 90 度回した向き（`CameraMain` と `FPSCamera` を一時的に止めて transform を書く）と、斜めに見下ろした向きでも同じ比較をする（ワールド → ビューの回し忘れ・転置はカメラを回すと出る）
+- [x] 1-a2 画面全体で、`Urp` と `Depth` の法線の内積が 0 未満（向きが逆）の画素の割合を数える。輪郭を除いて 1% を超えたら原因を調べる（植物の葉など両面の材質）
+- [x] 1-b 同じ場面でモブの体・椅子の背の画素を拡大した法線の画像を 2 枚撮る。`Urp` では三角形の面の段が見えず、`Depth` では見える
+- [x] 1-c 環境遮蔽（CORTAO、Kino の両方）・輪郭検出（法線を使うモード）・折り目・リムライトを 1 つずつ ON にして、真っ黒・上下反転・例外が無い。CORTAO は `Urp` と `Depth` のスクリーンショットを並べて、椅子やモブの面の縞が減っている
+- [x] 1-d スロット 0 の部屋（移植メモで「使えない」と書いた場面）と、空が見える屋外で、`_CameraNormalsTexture` を `ARGBFloat` 経由で読み、深度と突き合わせて次の 2 つを数える: (i) 深度は物があるのに法線の長さが 0.5 以下の画素、(ii) 深度は背景（空）なのに法線の長さが 0.5 を超える画素。(i) の画素は復元に落ちていること（法線が (0,0,1) 固定などになっていないこと）を画像で見る。パスの並びから、深度テクスチャが法線と同じプリパス由来か（`CopyDepthPass` が不透明の描画より前か）も記録する。同じプリパス由来なら、法線を書かない物は深度にも入らないので、手前の物の深度に奥の物の法線が付く食い違いは起きない。別由来だった場合は、食い違う材質を移植メモに書き、既定を `Depth` にするかをユーザーの判断待ちにする
+- [x] 1-e 全エフェクト OFF でパスが積まれず、カメラは `depthTextureMode` None・`requiresDepthTexture` false のまま
+- [x] 性能: 上の測り方で `Urp` と基準を比べる。`ScriptableRenderPassInput.Normal` を頼む前後でパスの並びが変わらないこと（プリパスが増えていないこと）も記録する。増えていた場合はその分の時間を別に書く
 
 ## Unit 2: SMAA / TAA
 

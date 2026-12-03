@@ -68,6 +68,19 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             Assert.True(loaded.pluginEnabled);
             Assert.Equal("Alt+P", loaded.GetKeyName(KeyBindType.PluginToggle));
             Assert.Equal(Config.DefaultStartupPresetName, loaded.startupPresetName);
+            Assert.Equal(NormalSource.Urp, loaded.normalSource);
+        }
+
+        [Fact]
+        public void SaveThenLoad_RoundTripsDepthNormalSource()
+        {
+            var config = new Config { normalSource = NormalSource.Depth };
+            var sw = new StringWriter();
+            ConfigXml.Save(config, sw);
+            Assert.Contains("<normalSource>Depth</normalSource>", sw.ToString());
+            var loaded = ConfigXml.Load(new StringReader(sw.ToString()), out var error);
+            Assert.Null(error);
+            Assert.Equal(NormalSource.Depth, loaded.normalSource);
         }
     }
 }

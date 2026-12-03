@@ -6,8 +6,8 @@ using UnityEngine;
 namespace CRC3D3.PostEffects.Plugin
 {
     /// <summary>
-    /// URP に無い _CameraDepthNormalsTexture を、_CameraDepthTexture から旧来と同じ符号化で作ってグローバルに渡す。
-    /// 1 フレームに 1 回だけ作り、両段で共有する
+    /// URP に無い _CameraDepthNormalsTexture を、_CameraDepthTexture と (頼まれれば) URP の _CameraNormalsTexture から
+    /// 旧来と同じ符号化で作ってグローバルに渡す。1 フレームに 1 回だけ作り、両段で共有する
     /// </summary>
     public static class DepthNormalsSupplier
     {
@@ -16,6 +16,9 @@ namespace CRC3D3.PostEffects.Plugin
 
         private static readonly int DepthNormalsId = Shader.PropertyToID("_CameraDepthNormalsTexture");
         private static readonly int InvProjectionId = Shader.PropertyToID("_InvProjection");
+        private static readonly int CameraNormalsId = Shader.PropertyToID("_CameraNormalsTexture");
+        private static readonly int WorldToViewId = Shader.PropertyToID("_WorldToView");
+        private static readonly int UseUrpNormalsId = Shader.PropertyToID("_UseUrpNormals");
 
         private static Material _material;
         private static RenderTexture _texture;
@@ -32,11 +35,13 @@ namespace CRC3D3.PostEffects.Plugin
         internal static bool renderIntoTexture = false;
 
         /// <summary>
-        /// camera の今フレームの深度から深度法線を作り、_CameraDepthNormalsTexture に渡す。
+        /// camera の今フレームの深度法線を作り、_CameraDepthNormalsTexture に渡す。
         /// _CameraDepthTexture が用意されていること (Depth を ConfigureInput 済み) が前提。
+        /// useUrpNormals なら _CameraNormalsTexture (Normal を ConfigureInput 済み) の法線を使い、それが無いフレームは深度から復元する。
+        /// 1 フレームに 1 回だけ作るので、同じフレームの 2 回目以降の useUrpNormals は効かない。
         /// 作れなかったら false を返す (例外は出さず、原因ごとに 1 回だけログを出す)
         /// </summary>
-        public static bool Supply(Camera camera, RenderTextureDescriptor colorDesc)
+        public static bool Supply(Camera camera, RenderTextureDescriptor colorDesc, bool useUrpNormals)
         {
             try
             {
@@ -68,6 +73,9 @@ namespace CRC3D3.PostEffects.Plugin
 
                 var projection = GL.GetGPUProjectionMatrix(camera.projectionMatrix, renderIntoTexture);
                 _material.SetMatrix(InvProjectionId, projection.inverse);
+                var urpNormalsReady = useUrpNormals && Shader.GetGlobalTexture(CameraNormalsId) != null;
+                _material.SetFloat(UseUrpNormalsId, urpNormalsReady ? 1f : 0f);
+                _material.SetMatrix(WorldToViewId, camera.worldToCameraMatrix);
                 Graphics.Blit(Texture2D.blackTexture, _texture, _material);
                 Shader.SetGlobalTexture(DepthNormalsId, _texture);
 

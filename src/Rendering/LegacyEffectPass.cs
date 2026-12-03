@@ -35,11 +35,30 @@ namespace CRC3D3.PostEffects.Plugin
                 : RenderPassEvent.AfterRenderingPostProcessing;
         }
 
-        /// <summary>input を記録し、深度が要るときだけ URP に深度テクスチャを頼む。法線は URP に頼まない (プラグインが作る)</summary>
+        /// <summary>このフレームの深度法線を URP の法線プリパスから作るか。SetRequestedInput で決める</summary>
+        public bool useUrpNormals { get; private set; }
+
+        /// <summary>
+        /// input を記録し、要る分だけ URP に頼む。深度が要れば深度テクスチャを、
+        /// 法線が要り Config.normalSource が Urp なら法線テクスチャも頼む
+        /// </summary>
         public void SetRequestedInput(DepthInput input)
         {
             requestedInput = input;
-            ConfigureInput((input & DepthInput.Depth) != 0 ? ScriptableRenderPassInput.Depth : ScriptableRenderPassInput.None);
+            useUrpNormals = (input & DepthInput.Normals) != 0 &&
+                ConfigManager.instance.config.normalSource == NormalSource.Urp;
+
+            var passInput = ScriptableRenderPassInput.None;
+            if ((input & DepthInput.Depth) != 0)
+            {
+                passInput |= ScriptableRenderPassInput.Depth;
+            }
+            // DBuffer のために毎フレーム走る法線プリパスを当てにする形は採らない。DBuffer を使わない設定・場面では法線が作られない
+            if (useUrpNormals)
+            {
+                passInput |= ScriptableRenderPassInput.Normal;
+            }
+            ConfigureInput(passInput);
         }
 
         public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
@@ -75,7 +94,7 @@ namespace CRC3D3.PostEffects.Plugin
                 debugProbe?.Invoke(this);
 
                 var normalsReady = (requestedInput & DepthInput.Normals) == 0 ||
-                    DepthNormalsSupplier.Supply(renderingData.cameraData.camera, desc);
+                    DepthNormalsSupplier.Supply(renderingData.cameraData.camera, desc, useUrpNormals);
 
                 var src = _tempA;
                 var dst = _tempB;

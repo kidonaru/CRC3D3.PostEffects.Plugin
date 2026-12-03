@@ -123,11 +123,18 @@
   - `_CameraDepthNormalsTexture`: 無い（URP に無い。Task 2 で作る）
   - `_ZBufferParams = (9999, 1, 10, 0.001)`（reversed-Z、near 0.1・far 1000）、`_ProjectionParams = (-1, 0.1, 1000, 0.001)`（x = -1 は RT へ描く上下反転の投影）、`unity_CameraInvProjection` はカメラの `projectionMatrix.inverse` と同じ。即時の Blit でもカメラの値が残っている
 - 深度を `depthfetchshader`（`Hidden/ConvertDepth`）で色にして撮ると、部屋の形が画面と同じ向きで出た（上下反転なし）
-- URP の `_CameraNormalsTexture` は使えない。画像にすると大半が白く、壁・床が区別されていなかった（CRC の背景のシェーダーの多くが DepthNormals パスを持たないと思われる）。深度法線は深度から復元する
+- URP の `_CameraNormalsTexture` は使える（2026-12-03、URP の機能を使った画質向上の計画の Unit 1 で確かめ直した）。計画 3 で「大半が白く使えない」と見たのは、`R8G8B8A8_SNorm` の負の成分が LDR の画像で切り捨てられた見え方だった。`ARGBFloat` の RT へ Blit してから `ReadPixels` で読むと、壁・床・天井・家具・モブ・屋外の建物と地面のすべてに長さ 1 の法線が入っている
+  - 1920×1080 で数えた結果: スロット 0 の部屋（窓の外に空と街）は、深度に物があるのに法線の長さが 0.5 以下の画素 0 / 1,787,790、深度が背景（空）なのに法線の長さが 0.5 を超える画素 0 / 285,810。スロット 0 の窓の外へカメラを出した屋外（空・海・建物・高架）は 0 / 593,061 と 0 / 1,480,539。スロット 1 のラウンジは物 2,073,600 画素で 0
+  - パスの並びは `DepthNormalOnlyPass@150` → `CopyDepthPass@201` → `DrawObjectsPass@250`。深度テクスチャのコピーは不透明の描画より前なので、法線と同じプリパスの深度が入る。法線を書かない物は深度にも入らず、手前の物の深度に奥の物の法線が付く食い違いは構造上起きない（上の 0 件と合う）
+  - URP の法線は頂点法線を補間した滑らかなもの（シェーディングに使う法線）。平らな面でも、メッシュの頂点法線が均されていれば傾く。スロット 1 のラウンジの天井は、壁際の範囲でワールド空間の法線が (0, −0.95〜−0.99, 0.12〜0.30) と最大 17° 傾いていた（深度からの復元では真下）。机の箱の側面も同じく均されている
+  - URP は `_CameraNormalsTexture` を毎フレーム設定し直す（パスの中でグローバルを黒に差し替えても、次のフレームには元の RT に戻っていた）
 - 深度法線（`_CameraDepthNormalsTexture`）は `DepthNormalsSupplier` が `crcposteffects` の `Hidden/CRC3D3/DepthNormalsFromDepth` で作る（旧来と同じ `EncodeDepthNormal` の符号化。RG = ビュー空間法線、BA = 線形 0〜1 の深度）
+  - 法線は設定タブの「法線の作り方」（`Config.normalSource`）で選ぶ。既定の「URP の法線」（`Urp`）は `_CameraNormalsTexture` を `camera.worldToCameraMatrix` でビュー空間へ回して使い、長さが 0.5 以下の画素だけ深度から復元する。「深度から復元」（`Depth`）は全画素を深度から復元する（計画 3 からの方式）
+  - `Urp` のときは描画ホストが `ScriptableRenderPassInput.Normal` も頼む。頼んでもパスの並びは変わらない（CRC は DBuffer のために法線プリパスを毎フレーム走らせている）
+  - 実機での `Urp` と `Depth` の比べ: 床・壁の平らな面は 4 つの向き（正面・90 度回した向き・斜めに見下ろす・斜めに見上げる）で一致（成分の差 0〜0.04）。向きが逆の画素は輪郭を除いて 0.007〜0.77%。モブの体と椅子の背は、`Depth` では三角形の面の段が出て、`Urp` では滑らか。環境遮蔽（CORTAO）の面の段と、輪郭検出（三角形・深度法線）の椅子の背の内側の破線が `Urp` で消えた
   - 実機の値: 床は法線が上（G 0.77）、天井は下（G 0.20）、左の壁は右向き（R 0.81）、空は `(0.5, 0.5)`・深度 1.0（最前面の 0 にならない）。床の深度 0.006 は far 1000 で約 6 m
   - 逆投影は `GL.GetGPUProjectionMatrix(projectionMatrix, false)` の逆行列で上下が合った（`renderIntoTexture = false`）
-  - 法線は面ごとの向き（三角形の面が見える）。近景のキャラと背景の境目は、どちらかの面の向きになり、斜めの面はできない
+  - `Depth` の法線は面ごとの向き（三角形の面が見える）。近景のキャラと背景の境目は、どちらかの面の向きになり、斜めの面はできない
   - 解像度を変えると、次のフレームから深度法線も同じ大きさで作られる
   - 時計の UI（左上の `06:03` の枠）は深度にも入っている（メインカメラが描くため）。深度や法線で輪郭を取るエフェクトは、この UI の枠にも反応しうる
 - `crcposteffects` のビルド: `powershell -ExecutionPolicy Bypass -File tools/build-shaders.ps1`（Unity 2022.3.62f2 のバッチモード、1 分ほど）。出力は `assets/PostEffects/Shaders/crcposteffects` で、配備（`-p:Deploy=true`）で一緒にコピーされる

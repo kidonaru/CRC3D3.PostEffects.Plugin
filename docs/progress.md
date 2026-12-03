@@ -5,10 +5,10 @@
 
 ## 現在地
 
-- 進行中の計画: なし（計画 1〜6 は完了。判断待ちの項目が残る）
-- 次にやること: **全体の完了条件の確認（判断待ちの項目をユーザーに決めてもらう）**
-- テスト件数: 208
-- 最後に実機確認が通った時点: 2026-12-03 環境遮蔽の CORTAO（スロット 3、ロビー）
+- 進行中の計画: URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）。Unit 1 完了
+- 次にやること: **Unit 2（SMAA / TAA）**
+- テスト件数: 209
+- 最後に実機確認が通った時点: 2026-12-04 Unit 1 の法線（スロット 1 のラウンジ、スロット 0 の部屋と屋外）
 
 ## 計画の状態
 
@@ -20,19 +20,33 @@
 | 4 Hub 系 3 種 | `docs/superpowers/plans/2026-11-29-plan4-hub-effects.md` | 済 | 完了 |
 | 5 キャラマスク系 | `docs/superpowers/plans/2026-11-29-plan5-character-mask.md` | 済 | 完了（メイドでの確認と、光の筋が出ない配置の件は判断待ち） |
 | 6 内蔵エフェクト・取り込み・仕上げ | `docs/superpowers/plans/2026-11-29-plan6-game-effects-and-finish.md` | 済 | 完了（Alt+P・GUI と Config の自動保存の手での確認、フォトモードとの併用、サンプルの見比べは判断待ち） |
+| URP の機能を使った画質向上 | `docs/superpowers/plans/2026-12-03-urp-native-quality.md` | 済 | 進行中（Unit 1 完了） |
 
 ## 進行中の計画の Task
 
 完了した Task は「完了」とコミットのハッシュを書く。途中で止めた Task は、どの Step まで終えたかを書く。
 
-| Task | 状態 | コミット | メモ |
+| Unit | 状態 | コミット | メモ |
 |---|---|---|---|
-| 1 実機調査 | 完了 | d3d8115 | 結果は `docs/crc-porting-notes.md` の「計画 6 の調査」。6 種とも `SetActive` で止められ、ゲームは毎フレーム書き戻さず、読み直しでインスタンスは入れ替わらない。普段効いているのは `BloomEffect` だけで、他の 5 種と Volume の `Bloom` は既定で OFF。ゲームが有効フラグを書くのはフォトモードの操作だけ |
-| 2 gameEffect | 完了 | 765a059 | テスト 107 件。実機（x-p の式で比べた）: 2-p `gameEffect` が OFF のままブルームの項目だけ立てても触らない。2-m ON で `BloomEffect` が止まり、ゲーム役で ON にしたセピアも止まって画面のセピアが消える（他の 4 種と Volume の `Bloom` は既定で OFF なので止めても値は変わらない）。2-q 行のリセットで 6 項目が false・`enabled` は true のまま、次のフレームでブルームとセピアが止める前の値（ON）に戻る。2-n ゲーム役で Volume の `Bloom` も ON にしてから全項目を立て、`gameEffect` OFF・`effectsEnabled = false`・`RestoreAll` のどれでも全対象が元に戻る。2-o 止めたままセーブを読み直しても止まったままで、OFF で元に戻る。プラグイン由来のログ無し。GUI のトグルは合成入力が届かないので描画の確認だけ（判断待ちの Alt+P と同じく手で） |
-| 3 SceneCapture 取り込み | 完了 | 5785d4c | テスト 114 件（7 件追加）。実機 3-n: 取り込み用フォルダ（`BepInEx\plugins\CRC3D3.PostEffects.Plugin\PostEffects\SceneCapture`）が無い状態で一覧を出すと作られ、空で例外なし。3-m: XML 4 つと `.txt` 1 つを置くと一覧は XML の 4 つだけ。`SepiaDef`+`BloomDef` のものはセピアとブルームだけ ON（事前に ON にしたコントラストは既定へ戻る）、`bloomThreshhold` 0.5 が入り、読めない `bloomIntensity` は既定のままで警告 1 行、`dirty` が立つ。`<Effects>` 無し・空は true で `dirty` も立たない。壊れた XML は false と 2 行（例外と失敗）で設定は変わらない。一覧の後に消したファイルは false と警告で設定は変わらない。プリセットのフォルダのファイル数は 9 のまま。試験用のファイルは消し、設定は「デフォルト」へ戻した。GUI の行は描画の確認だけ（合成入力が届かない） |
-| 4 サンプルプリセット | 完了（参照元との見比べは判断待ち） | 8ea837e | 9 本とも読み込めて（`LoadPreset` が true）、真っ黒・上下反転・色化け・UI への漏れは無く、プラグイン由来の例外も無い。ON になるエフェクト: サイバーパンク＝tonemappingColorGrading・cinematicBloom・streak・analogGlitch・filmicLetterBox / サンプル1＝bloom・vignetting・obscurance / シネマティック＝tonemappingColorGrading・cinematicBloom・cinematicLensAberrations・filmicLetterBox・casSharpen / ソフトポートレート＝whiteBalance・filmicBloom・diffusion・filmicBokeh・cinematicLensAberrations / ダークホラー＝tonemappingColorGrading・noiseAndGrain・vignetting・globalFog / モノクロフィルム＝grayscale・contrast・noiseAndGrain・vignetting・filmicLetterBox / レトロVHS＝tonemappingColorGrading・noiseAndGrain・analogGlitch・vignetting / 夕焼け＝tonemappingColorGrading・whiteBalance・sunShafts・cinematicLensAberrations / 絵画風＝tonemappingColorGrading・diffusion・kuwahara・cinematicLensAberrations。気づいた点: filmicLetterBox の帯が見えない（プリセットの `position` が 0.1・0.08 と小さい）、ビネット（`intensity` 0.45）は白い壁の部屋ではほとんど分からない、sunShafts は太陽が画面に無く見えない、ダークホラーは名前ほど暗くない（判断待ち）。「デフォルト」へ戻すと `lastEnqueuedFrame` が止まり、カメラは `depthTextureMode` None・`requiresDepthTexture` false のまま（x-e）。スクリーンショットは `C:/Users/kidon/.claude/plugins/data/crc3d3-devbridge-crc3d3-devbridge/screenshots/` の capture-1795954986896〜1795955044148 の 9 枚 |
-| 5 文書 | 完了 | 76fe372 | `README.md` を新しく書いた（導入・`HideManagerGameObject`・使い方・プリセット・SceneCapture の取り込み・ゲーム標準エフェクト無効化・カスタムテクスチャ・収録エフェクト・COM3D2 版との違いと既知の問題・ライセンス・開発者向け）。`LICENSE` は参照元と同じ MIT。`THIRD-PARTY-NOTICES.md` に SceneCapture の取り込みと自前のバンドル `crcposteffects` を足した。`docs/crc-porting-notes.md` の申し送り 5 節を「済」にした。README に書いた画面の名前（「手前の比率」「UI 倍率 %」「コピー」「ペースト」「キャラと背景を別々に設定」）はコードと照らした。ビルド警告 0・テスト 114 件 |
-| 6 最終確認 | 完了 | （このコミット） | ビルド警告 0、テスト 120 件。code-review（両側とも codex-review）: 機能面 REQUEST CHANGES（MID 2・LOW 1）、可読性 APPROVE WITH COMMENTS（MID 1・LOW 3）。取り込み 6 件・却下 1 件（裁定に記録）。実機（DLL fcb0f513…、スロット 0）: 2-m 6 項目とも、ゲーム役で ON にした対象が項目を立てると false、下ろすと元の値（ON）に戻る。2-n 全項目を立てたまま `gameEffect` OFF・`effectsEnabled = false`・`RestoreAll` のどれでも `1,0,1,0,0,0,0\|vb=True`（止める前）に戻る。3-m 試験用 XML 4 つ＋`.txt` で一覧は XML の 4 つ、1 つ目（`bloomIntensity` NaN・`quality` 7 を含む）はセピアとブルームだけ ON・`threshold` 0.5・`intensity` と `highQuality` は既定のままで警告 1 行に両方が出て `dirty` が立つ、`<Effects>` 無し・空は true で `dirty` 変わらず、壊れた XML は false と 2 行、消したファイルは false と警告、プリセットのフォルダは 9 本のまま。ゴール 6 項目: (1) 各カテゴリから 1 つずつ（コントラスト・ブルーム・チルトシフト・輪郭検出・ノイズ・ビネット・フォグ・レターボックス）ON にして画面に出て例外なし【実機】、GUI の操作は手での確認待ち (2) `config` を変えると `dirty` が立ち、保存した `PostEffects.xml` を再起動後に読める【実機】、自動保存の条件（マウスの左ボタンを離したとき）は手での確認待ち。試験用プリセットを保存し起動時プリセットにして再起動すると値が戻り、値を変えて読み直しても戻る【実機】。試験用のプリセットは消し、起動時プリセットは「デフォルト」へ戻した (3) 参照元の同梱プリセット（ダークホラー）を別名で写して読める、例外なし、後で消した【実機】 (4) 3-m【実機】 (5) 2-m・2-n【実機】、フォトモードとの併用は判断待ち (6) 全 OFF で `lastEnqueuedFrame` が止まり、カメラは `depthTextureMode` None・`requiresDepthTexture` false、内蔵エフェクトは元の値【実機】。プラグイン由来の例外は無し |
+| 1 法線を URP の法線から作る | 完了 | （このコミット） | 下の「Unit 1 の実機確認」を参照 |
+| 2 SMAA / TAA | 未着手 | | |
+| 3 レンダースケール | 未着手 | | |
+| 4 文書と最終確認 | 未着手 | | |
+
+計画 6 の Task 表（Task 1〜6）は計画 6 の計画書と git log（d3d8115〜c29b55b の台帳）に残っているので、ここは今の計画の Unit 表に置き換えた。
+
+### Unit 1 の実機確認（2026-12-04、DLL fde16267…、バンドル `crcposteffects` 230bd4c2…、1920×1080）
+
+スクリーンショット・法線の画像はスクラッチ（`C:\Users\kidon\AppData\Local\Temp\claude\s\540457450126\scratchpad\unit1\`）と devbridge の保存先（`C:\Users\kidon\.claude\plugins\data\crc3d3-devbridge-crc3d3-devbridge\screenshots\`）に置いた。法線の比べ方: `LegacyEffectPass.debugProbe` で後段のパスの中から `_CameraDepthNormalsTexture` を `ARGB32` のまま、`_CameraNormalsTexture` を `ARGBFloat` の RT へ Blit して読み、`DecodeViewNormalStereo` 相当で戻した。`Urp` と `Depth` は続く別のフレームで撮った（カメラは止めてある）。
+
+- 1-a 一部不合格（斜めに見上げた向きの天井 3 点が差 0.05 を超えた。回転の誤りではなく URP の法線そのものの傾き。他の 33 点は合格）。スロット 1 のラウンジで、床・壁・天井の平らな面を各 3 点。正面（回転 0）: 床・壁・天井の 9 点とも差 0〜0.042。90 度回した向き: 床・横の壁・正面の壁・天井の 12 点とも差 0。斜めに見下ろす向き（ピッチ 12°、ヨー 115°）: 床・2 つの壁の 9 点とも差 0（床は (−0.008, 0.980, 0.201) で、ピッチ 12° の回転と合う）。斜めに見上げる向き（ピッチ −15°、ヨー 115°）: 壁 3 点は差 0、天井 3 点は差 0.148〜0.187。天井の `_CameraNormalsTexture` をワールド空間のまま読むと (0, −0.953〜−0.992, 0.118〜0.299) で、URP の法線そのものが傾いている（壁際の天井のメッシュの頂点法線が均されている。回転の誤りなら壁と床も崩れる）。向きが逆の点は無い
+- 1-a2 合格。`Urp` と `Depth` の内積が負の画素は、輪郭（2 px 以内に深度の 2% を超える段か背景がある画素）を除いて、正面 0.769%・90 度 0.046%・見下ろし 0.030%・見上げ 0.007%・モブの前 0.074%。輪郭を含めると 1.24%（正面。植物の葉が多い）
+- 1-b 合格。モブの体（`1b-mob-urp.png` / `1b-mob-depth.png`）と椅子の背（`1b-chair-urp.png` / `1b-chair-depth.png`）。`Depth` は三角形の面の段が見え、`Urp` は滑らか
+- 1-c 合格。CORTAO（強さ 4・キャラ除外を一時的に外した）・Kino・輪郭検出（`TriangleDepthNormals`、輪郭のみ）・折り目（強さ 3）・リムライト（モブの前）を 1 つずつ ON にして、真っ黒・上下反転・プラグイン由来の例外なし。CORTAO はモブの腕と袖の三角形の暗い面（capture-1796310523264 が `Depth`、capture-1796310519511 が `Urp`）と、椅子の背の縦の段（capture-1796310528149 が `Depth`、capture-1796310532286 が `Urp`）が `Urp` で消えた。輪郭検出は椅子の背の内側の破線が `Urp` で消えた（capture-1796310567918 が `Depth`、capture-1796310563451 が `Urp`）。一方、斜めに見上げた天井では `Urp` の CORTAO が壁際に薄いむらを作る（強さ 4 で capture-1796310867590 が `Urp`、capture-1796310872847 が `Depth`。既定の強さ 1 では capture-1796310878215 で弱く見える）。判断待ちに書いた
+- 1-d 合格。スロット 0 の部屋（窓の外に空と街）: (i) 深度に物があるのに法線の長さ 0.5 以下 0 / 1,787,790 画素、(ii) 背景なのに 0.5 超 0 / 285,810。窓の外へカメラを出した屋外（空・海・建物・高架）: (i) 0 / 593,061、(ii) 0 / 1,480,539。(i) の画素が無いので、復元に落ちる経路は、パスの中で `_CameraNormalsTexture` を黒に差し替えたフレームで確かめた（物の 593,061 画素のうち `Depth` と違うのは 127 画素で、動く物の分。`Urp` とは 125,972 画素違う）。パスの並びは `DepthNormalOnlyPass@150` → `CopyDepthPass@201` → `DrawObjectsPass@250` で、深度は法線と同じプリパス由来。画像は `1d-slot0-room-cameranormals.png`・`1d-slot0-outdoor-cameranormals.png`。確認の後でスロット 1 をロードし直した
+- 設定タブ: 「UI 倍率 %」の下に「法線の作り方」のコンボ（URP の法線 / 深度から復元）が出る。合成入力が届かないので、コンボで選ぶ操作は確かめていない（切り替えは eval で `config.normalSource` を書いて確かめた）
+- 1-e 合格。`effectsEnabled = false` で `lastEnqueuedFrame` と深度法線の `lastSuppliedFrame` が 34682 で止まり（680 フレーム後に確認）、カメラは `depthTextureMode` None・`requiresDepthTexture` false
+- 性能: 差なし（同じ場面の `Urp` と `Depth` の交互測定で −0.04 ms）。基準（変更前の DLL、親の作業でロード済みのスロット 1、20:56 の画面、ウィンドウを閉じて）は 16.949・16.690・17.000 ms（中央値 16.949、幅 0.31）、同じ画面で全エフェクト OFF は 16.926（1 回）。変更後は再起動とロードで画面の時刻と向きが変わったので、ロード直後のカメラ位置に止め、`Urp`・`Depth`・`Urp`・`Depth`・`Urp`・`Depth`・全 OFF の順で測った: `Urp` 15.706・15.972・15.492（中央値 15.706、幅 0.48）、`Depth` 15.768・15.747・15.710（中央値 15.747）、全 OFF 15.016。計画の式（変更後の中央値 − 基準の中央値）は −1.24 ms だが、全 OFF も 16.9 → 15.0 と同じだけ下がっているので場面の差で、変更の差ではない。深度法線のパス単体は 1920×1080 で 1 回 0.018〜0.024 ms（`Urp` と `Depth` で差なし。50 回流して 1 画素の読み戻しで待った計測）。フレーム時間を決めているのはゲーム自身の描画（全 OFF で 15.0 ms）で、内訳は確かめていない。`ScriptableRenderPassInput.Normal` を頼む前（変更前の DLL）と後でパスの並びは同じ 26 個で、プリパスは増えていない
 
 計画 1 の Task は全 8 件完了（最終コミット b69c15b）。計画 2 の Task は全 7 件完了（最終コミット 1548d37）。計画 3 の Task は全 7 件完了（最終コミット 43b751f）。計画 4 の Task は全 3 件完了（最終コミット 4c910d2）。計画 5 の Task は全 10 件完了（最終コミット 0a7b43a。Task 9・10 の記録は bcda17d・0a7b43a、光の筋の調査は ce8fa38）。計画 6 の Task は全 6 件完了（最終コミットは Task 6 のコミット）。
 
@@ -260,11 +274,19 @@
 
 - 2026-12-03 / ユーザーの指示（環境遮蔽の既定値）/ 「カラーモードの既定値 ON、手法の既定値 CORTAO」。`ObscuranceSetting` と `ObscuranceEffect` の既定値を変えた。`method` を持たないプリセット（同梱の「サンプルCRC」、今日より前に保存したもの、SceneCapture の取り込み）は CORTAO で読まれる。`colorMode` は従来のプリセットに明記されているので変わらない。合成パス 8 番を一様な遮蔽量で測ると、3 色とも灰色・混合 0（既定）ではオフ（6 番）と同じ値（0.500・0.375・0.250）。実機（スロット 3）: 環境遮蔽のリセットで CORTAO・カラーモード ON になり、プラグイン由来の警告なし。テスト 208 件
 
+- 2026-12-04 / URP の機能を使った画質向上 Unit 1 / 「URP の法線が使えるか」は `Shader.GetGlobalTexture("_CameraNormalsTexture") != null` で見る。URP は毎フレーム設定し直すので、法線プリパスが走らないフレームに古い RT が残る場合は見分けられないが、`Urp` のときは `ScriptableRenderPassInput.Normal` を頼むのでプリパスは走る
+- 2026-12-04 / URP の機能を使った画質向上 Unit 1 / 「法線の作り方」は描画ホストのパス（`LegacyEffectPass.SetRequestedInput`）が 1 回だけ `Config` を読み、`useUrpNormals` として `DepthNormalsSupplier.Supply` へ渡す。入力の要求とシェーダーの切り替えが別々に設定を読んで食い違わないようにするため
+- 2026-12-04 / URP の機能を使った画質向上 Unit 1 / 1-a の「斜めに見下ろした向き」では天井が映らないので、斜めに見上げた向きを足して 4 つの向きで比べた
+- 2026-12-04 / URP の機能を使った画質向上 Unit 1 / 1-d の「空が見える屋外」は、屋外のセーブが無いので、スロット 0 の部屋から窓の外へカメラを出して確かめた。(i) の画素が 0 で「復元に落ちている」画像を撮れなかったので、パスの中で `_CameraNormalsTexture` を黒に差し替えて、画素ごとに復元へ落ちることを数で確かめた
+- 2026-12-04 / URP の機能を使った画質向上 Unit 1 / 性能の基準は親の作業でロード済みの画面（20:56）で測ったが、配備の再起動とロードで画面の時刻と向きが変わり、全 OFF の値も 16.9 → 15.0 ms と変わった。計画の式の差（−1.24 ms）は場面の差なので、合否は同じ場面で `Urp` と `Depth`（変更前と同じ処理）を交互に測った差で決め、深度法線のパス単体の GPU の時間も測った。測る間はウィンドウを閉じ（`isEnable = false`）、カメラを止めた
+
 ## ユーザーの判断待ち
 
 自分では決められないことを書き、その項目を飛ばして他の作業を続ける。ここに項目があることは、作業を止める理由にならない。
 
 （形式: 日付 / 何を決めてほしいか / 選択肢とおすすめ / これが決まるまで止めている作業）
+
+- 2026-12-04 / 「法線の作り方」の既定を `Urp` のままにしてよいか。URP の法線は頂点法線を補間した滑らかなもので、キャラ・家具の三角形の面の段は消えるが、頂点法線が均された平らな面（スロット 1 のラウンジの壁際の天井、机の箱の側面）では面に対して最大 17° 傾く。CORTAO を強さ 4 にすると、その天井に薄いむらが出た（既定の強さ 1 では弱い。スクリーンショットは Unit 1 の 1-c の行） / 選択肢: (a) 既定は `Urp` のまま（おすすめ。段はキャラ・家具のどこでも見え、むらは壁際の天井で強さを上げたときだけ）(b) 既定を `Depth` にする (c) URP の法線と深度から復元した法線の角度が大きく違う画素だけ復元を使う（段の大きいキャラでも復元に落ちる画素が出るので、閾値を実機で決める作業が要る） / 止めている作業: 無い（Unit 2 へ進める）
 
 - 2026-11-29 / 実際のキーボード・マウスでの確認をお願いしたい。(1) ゲーム中に `Alt+P` でウィンドウが開閉する (2) ウィンドウ上でのクリック・ドラッグ・ホイールでカメラが動かず、ウィンドウ裏のゲーム UI も押されない (3) 計画 6 で追加: ウィンドウを動かす・「既定」を押すなど設定を変えてマウスの左ボタンを離すと `BepInEx\config\PostEffects.xml` が書き換わる（Config の自動保存）。ゲーム標準エフェクト無効化と SceneCapture の取り込みの行の GUI 操作 / 合成入力がゲームに届かないため自動では確かめられない。おすすめは計画 1 の最後にまとめて確認していただくこと / 止めている作業は無い（Task 5 以降は eval で進める）
 
