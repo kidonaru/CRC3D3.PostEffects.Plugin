@@ -35,6 +35,7 @@
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
     <EmbeddedResource Include="src/Resources/*.png" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="src/Resources/*.bin" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

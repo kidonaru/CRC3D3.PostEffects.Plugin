@@ -8,10 +8,10 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         private const float Near = 0.3f;
         private const float Far = 50f;
 
-        // 左右・上下とも非対称な視錐台。オフセットの取り違えを見分けるため
+        // 対称な視錐台は採らない。射影のオフセットの取り違えを見分けられない
         private static readonly Matrix4x4 OffCenter = Frustum(-0.2f, 0.4f, -0.1f, 0.25f);
 
-        // Matrix4x4.Frustum はネイティブ呼び出しのため、glFrustum と同じ式で作る
+        // Matrix4x4.Frustum は採らない。ネイティブ呼び出しを要するためテストから使えない
         private static Matrix4x4 Frustum(float left, float right, float bottom, float top)
         {
             var m = Matrix4x4.zero;
@@ -27,7 +27,10 @@ namespace CRC3D3.PostEffects.Plugin.Tests
 
         private static CortaoParameters Compute(bool reversedZ, ObscuranceSetting setting = null)
         {
-            return CortaoParameters.Compute(OffCenter, 1920, 1080, Near, Far, reversedZ, setting ?? new ObscuranceSetting());
+            var s = setting ?? new ObscuranceSetting();
+            return CortaoParameters.Compute(
+                OffCenter, 1920, 1080, Near, Far, reversedZ,
+                s.cortaoRadius, s.cortaoScreenRadius, s.cortaoSlopeCompensation, s.cortaoBackfaceBoost, s.cortaoIntensity);
         }
 
         private static float LinearDepth(CortaoParameters p, float depth)
@@ -35,7 +38,7 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             return 1f / (depth * p.depthScale + p.depthOffset);
         }
 
-        // D3D 形式 (0〜1) の深度バッファの値
+        /// <summary>D3D 形式の 0〜1 の深度バッファ値を返す</summary>
         private static float HardwareDepth(float viewDistance, bool reversedZ)
         {
             var standard = Far / (Far - Near) * (1f - Near / viewDistance);

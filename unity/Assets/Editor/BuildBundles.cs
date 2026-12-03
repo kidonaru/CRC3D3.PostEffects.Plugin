@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -16,7 +17,9 @@ public static class BuildBundles
         var build = new AssetBundleBuild
         {
             assetBundleName = BundleName,
-            assetNames = Directory.GetFiles("Assets/Shaders", "*.shader"),
+            assetNames = Directory.GetFiles("Assets/Shaders", "*.shader")
+                .Concat(Directory.GetFiles("Assets/Shaders", "*.compute"))
+                .ToArray(),
         };
 
         AssetBundleManifest manifest;

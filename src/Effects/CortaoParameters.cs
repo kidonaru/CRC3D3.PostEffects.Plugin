@@ -4,7 +4,8 @@ namespace CRC3D3.PostEffects.Plugin
 {
     /// <summary>
     /// CORTAO の compute shader に渡す定数。CORTAO (https://github.com/theagentd/CORTAO) の
-    /// CORTAOParameters.h の populate*Parameters を、透視投影・flipY なしに絞って移植したもの
+    /// CORTAOParameters.h の populate*Parameters を、透視投影・flipY なしに絞って移植したもの。
+    /// MipBiasOffset・BackfaceThreshold・FilterDepthSensitivity・FilterNormalSensitivity は CORTAO の README の既定値
     /// </summary>
     public struct CortaoParameters
     {
@@ -14,7 +15,6 @@ namespace CRC3D3.PostEffects.Plugin
         public const float DefaultSlopeCompensation = 4f;
         public const float DefaultBackfaceBoost = 0f;
 
-        // CORTAO の README の既定値。UI には出さない
         public const float MipBiasOffset = -4f;
         public const float BackfaceThreshold = 0.5f;
         public const float FilterDepthSensitivity = 512f;
@@ -41,13 +41,17 @@ namespace CRC3D3.PostEffects.Plugin
 
         private static readonly int[] SampleCounts = { 4, 6, 8, 12, 16, 24, 32 };
 
+        /// <summary>範囲外の品質の値を Medium にして返す</summary>
+        public static ObscuranceEffect.CortaoQuality Normalize(ObscuranceEffect.CortaoQuality quality)
+        {
+            var index = (int)quality;
+            return index >= 0 && index < SampleCounts.Length ? quality : ObscuranceEffect.CortaoQuality.Medium;
+        }
+
         /// <summary>品質の段階が使う 1 画素あたりのサンプル数。範囲外の値は Medium の数を返す</summary>
         public static int SampleCountOf(ObscuranceEffect.CortaoQuality quality)
         {
-            var index = (int)quality;
-            return index >= 0 && index < SampleCounts.Length
-                ? SampleCounts[index]
-                : SampleCounts[(int)ObscuranceEffect.CortaoQuality.Medium];
+            return SampleCounts[(int)Normalize(quality)];
         }
 
         /// <summary>品質の段階に対応する本処理のカーネル名 (CortaoAO.compute の #pragma kernel)</summary>
@@ -59,11 +63,12 @@ namespace CRC3D3.PostEffects.Plugin
         /// <summary>
         /// projection は GL 形式の透視投影 (Camera.projectionMatrix)。near/far はカメラの値で、
         /// reversedZ のときは深度バッファが near で 1 になる前提で入れ替える。
-        /// width・height は 1〜65535。設定値は有効な範囲へ収め、NaN・無限大は既定値にする
+        /// width・height は 1〜65535。設定値は有効な範囲へ収め、NaN・無限大は既定値にする。
+        /// 原本の列優先の projectionMatrix[2][0]・[2][1] は Unity の m02・m12、逆行列の [3][0]・[3][1] は m03・m13 に対応する
         /// </summary>
         public static CortaoParameters Compute(
             Matrix4x4 projection, int width, int height, float near, float far, bool reversedZ,
-            ObscuranceSetting setting)
+            float radius, float screenRadius, float slopeCompensation, float backfaceBoost, float intensity)
         {
             var p = new CortaoParameters();
             p.packedResolution = (uint)width | ((uint)height << 16);
@@ -73,29 +78,28 @@ namespace CRC3D3.PostEffects.Plugin
             p.depthScale = (nearPlane - farPlane) / (nearPlane * farPlane);
             p.depthOffset = 1f / nearPlane;
 
-            // 原本の projectionMatrix[c][r] は列優先で、[2][0] は 0 行 2 列、逆行列の [3][0] は 0 行 3 列。
-            // Matrix4x4.inverse は採らない。ネイティブ呼び出しでテストから使えない。透視投影の形なら逆行列の要素は式で出る
+            // Matrix4x4.inverse は採らない。ネイティブ呼び出しを要するためテストから使えない
             var invX = 1f / projection.m00;
             var invY = 1f / projection.m11;
             var invOffsetX = projection.m02 / projection.m00;
             var invOffsetY = projection.m12 / projection.m11;
             p.normalBias = invX / width * Mathf.Sqrt(2f);
-            p.radius = Sanitize(setting.cortaoRadius, 0.01f, 100f, DefaultRadius);
+            p.radius = Sanitize(radius, 0.01f, 100f, DefaultRadius);
             p.unprojectParams = new Vector4(
                 2f * invX, 2f * invY, -invX + invOffsetX, -invY + invOffsetY);
             p.projectionParams = new Vector4(
                 0.5f * projection.m00, 0.5f * projection.m11,
                 -0.5f + 0.5f * projection.m02, -0.5f + 0.5f * projection.m12);
 
-            var screenRadius = Sanitize(setting.cortaoScreenRadius, 0.01f, 1f, DefaultScreenRadius);
-            var maxApparentCircleRadius = invY * screenRadius * 2f;
+            var safeScreenRadius = Sanitize(screenRadius, 0.01f, 1f, DefaultScreenRadius);
+            var maxApparentCircleRadius = invY * safeScreenRadius * 2f;
             p.maxApparentCircleRadiusCoefficient =
                 maxApparentCircleRadius / Mathf.Sqrt(maxApparentCircleRadius * maxApparentCircleRadius + 1f);
             p.mipBias = Mathf.Log(projection.m11 * height * 0.5f, 2f) + MipBiasOffset;
             p.inverseMaxSlopeCompensation =
-                1f / Sanitize(setting.cortaoSlopeCompensation, 1f, 16f, DefaultSlopeCompensation);
-            p.backfaceBoost = Sanitize(setting.cortaoBackfaceBoost, 0f, 1f, DefaultBackfaceBoost);
-            p.intensity = Sanitize(setting.cortaoIntensity, 0f, 10f, DefaultIntensity);
+                1f / Sanitize(slopeCompensation, 1f, 16f, DefaultSlopeCompensation);
+            p.backfaceBoost = Sanitize(backfaceBoost, 0f, 1f, DefaultBackfaceBoost);
+            p.intensity = Sanitize(intensity, 0f, 10f, DefaultIntensity);
             return p;
         }
 

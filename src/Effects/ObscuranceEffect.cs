@@ -32,7 +32,16 @@ namespace CRC3D3.PostEffects.Plugin
         /// <summary>深度を書く不透明の水 (噴水の水しぶきなど) を AO の適用対象から除く</summary>
         public bool excludeWater = true;
 
+        public Method method = Method.Kino;
+        public CortaoQuality cortaoQuality = CortaoQuality.Medium;
+        public float cortaoIntensity = CortaoParameters.DefaultIntensity;
+        public float cortaoRadius = CortaoParameters.DefaultRadius;
+        public float cortaoScreenRadius = CortaoParameters.DefaultScreenRadius;
+        public float cortaoSlopeCompensation = CortaoParameters.DefaultSlopeCompensation;
+        public float cortaoBackfaceBoost = CortaoParameters.DefaultBackfaceBoost;
+
         private Material _material;
+        private CortaoRenderer _cortao;
         private Material _maskEraseMaterial;
 
         private Camera targetCamera => GetComponent<Camera>();
@@ -71,6 +80,11 @@ namespace CRC3D3.PostEffects.Plugin
 
         private void OnDisable()
         {
+            if (_cortao != null)
+            {
+                _cortao.Dispose();
+                _cortao = null;
+            }
             if (_material != null)
             {
                 DestroyImmediate(_material);
@@ -136,6 +150,21 @@ namespace CRC3D3.PostEffects.Plugin
             _material.SetInt("_SampleCount", effectiveSampleCount);
         }
 
+        /// <summary>CORTAO の遮蔽量の一時 RT を返す。Kino で描く場合は null を返す</summary>
+        private RenderTexture RenderCortaoOcclusion(RenderTexture source)
+        {
+            if (method != Method.Cortao)
+            {
+                return null;
+            }
+            if (_cortao == null)
+            {
+                _cortao = new CortaoRenderer();
+            }
+            return _cortao.Render(targetCamera, source.width, source.height, cortaoQuality,
+                cortaoRadius, cortaoScreenRadius, cortaoSlopeCompensation, cortaoBackfaceBoost, cortaoIntensity);
+        }
+
         // 不透明部だけを対象にするため ImageEffectOpaque を付ける (移植元と同じ)
         [ImageEffectOpaque]
         private void OnRenderImage(RenderTexture source, RenderTexture destination)
@@ -159,22 +188,25 @@ namespace CRC3D3.PostEffects.Plugin
             var readWrite = RenderTextureReadWrite.Linear;
             var scale = downsampling ? 2 : 1;
 
-            // 遮蔽項を生成 → 横ぼかし → 縦ぼかし → 元画像へ合成
             RenderTexture occlusionRT = null;
             RenderTexture blurRT = null;
             try
             {
-                occlusionRT = RenderTexture.GetTemporary(
-                    source.width / scale, source.height / scale, 0, format, readWrite);
-                Graphics.Blit(source, occlusionRT, _material, (int)occlusion);
+                occlusionRT = RenderCortaoOcclusion(source);
+                if (occlusionRT == null)
+                {
+                    occlusionRT = RenderTexture.GetTemporary(
+                        source.width / scale, source.height / scale, 0, format, readWrite);
+                    Graphics.Blit(source, occlusionRT, _material, (int)occlusion);
 
-                blurRT = RenderTexture.GetTemporary(source.width, source.height, 0, format, readWrite);
-                Graphics.Blit(occlusionRT, blurRT, _material, occlusion == OcclusionSource.GBuffer ? 4 : 3);
-                RenderTexture.ReleaseTemporary(occlusionRT);
-                occlusionRT = null;
+                    blurRT = RenderTexture.GetTemporary(source.width, source.height, 0, format, readWrite);
+                    Graphics.Blit(occlusionRT, blurRT, _material, occlusion == OcclusionSource.GBuffer ? 4 : 3);
+                    RenderTexture.ReleaseTemporary(occlusionRT);
+                    occlusionRT = null;
 
-                occlusionRT = RenderTexture.GetTemporary(source.width, source.height, 0, format, readWrite);
-                Graphics.Blit(blurRT, occlusionRT, _material, 5);
+                    occlusionRT = RenderTexture.GetTemporary(source.width, source.height, 0, format, readWrite);
+                    Graphics.Blit(blurRT, occlusionRT, _material, 5);
+                }
 
                 if (excludeCharacters)
                 {

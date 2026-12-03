@@ -30,15 +30,25 @@ namespace CRC3D3.PostEffects.Plugin
         private static readonly HashSet<string> _failedBundles = new HashSet<string>();
         // 呼び出し側 (ApplySetting) はシェーダーが取れない限り毎フレーム再要求してくるため、
         // 失敗 (null) も含めて結果をキャッシュし、再試行とログスパムを防ぐ
-        private static readonly Dictionary<string, Shader> _shaderCache = new Dictionary<string, Shader>();
+        private static readonly Dictionary<string, UnityEngine.Object> _assetCache = new Dictionary<string, UnityEngine.Object>();
 
         public static Shader GetShader(string bundleName, string assetName)
         {
-            var cacheKey = bundleName + "/" + assetName;
-            Shader shader;
-            if (_shaderCache.TryGetValue(cacheKey, out shader))
+            return GetAsset<Shader>(bundleName, assetName);
+        }
+
+        public static ComputeShader GetComputeShader(string bundleName, string assetName)
+        {
+            return GetAsset<ComputeShader>(bundleName, assetName);
+        }
+
+        private static T GetAsset<T>(string bundleName, string assetName) where T : UnityEngine.Object
+        {
+            var cacheKey = typeof(T).Name + ":" + bundleName + "/" + assetName;
+            UnityEngine.Object cached;
+            if (_assetCache.TryGetValue(cacheKey, out cached))
             {
-                return shader;
+                return cached as T;
             }
 
             var bundle = GetBundle(bundleName);
@@ -47,13 +57,13 @@ namespace CRC3D3.PostEffects.Plugin
                 return null;
             }
 
-            shader = bundle.LoadAsset<Shader>(assetName);
-            if (shader == null)
+            var asset = bundle.LoadAsset<T>(assetName);
+            if (asset == null)
             {
                 MTEUtils.LogError("シェーダーが見つかりません: {0}/{1}", bundleName, assetName);
             }
-            _shaderCache[cacheKey] = shader;
-            return shader;
+            _assetCache[cacheKey] = asset;
+            return asset;
         }
 
         private static AssetBundle GetBundle(string name)

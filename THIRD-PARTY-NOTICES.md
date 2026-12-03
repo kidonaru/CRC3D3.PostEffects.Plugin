@@ -26,6 +26,13 @@ COM3D2 ではゲーム本体が持っていた旧 Standard Assets（Unity Techno
 AntialiasingAsPostEffect・Blur）は、再配布してよいと書面で確かめられなかったため、原本を含めていません。
 同じ公開フィールドを持つクラスを本プラグインで新たに書いています（`src/StandardAssets/`）。
 
+### CORTAO
+
+- 出典: https://github.com/theagentd/CORTAO （v1.0.3）
+- 対象: `unity/Assets/Shaders/CORTAO/` のヘッダー（原本の `.h` を拡張子と include の行だけ変えて同梱。`crcposteffects` に入る）と、遮蔽体のテーブル `src/Resources/CortaoOccluderLut16.bin`（原本の `tables/occluder/24x24x16x16_R16_UNORM.bin`。DLL に埋め込む）
+- ライセンス: MIT License（全文は `unity/Assets/Shaders/CORTAO/LICENSE.txt`）
+- Copyright (c) 2026 Daniel Isheden
+
 ## 同梱のシェーダーバンドル（`assets/PostEffects/Shaders/`）
 
 | バンドル | 出典 | ライセンス |
@@ -36,7 +43,7 @@ AntialiasingAsPostEffect・Blur）は、再配布してよいと書面で確か�
 | `posteffects` | COM3D25.PostEffects.Plugin のオリジナル。PostEffect・GTToneMap は COM3D2.MotionTimelineEditor.Plugin から移植。CasSharpen は AMD FidelityFX CAS（https://github.com/GPUOpen-Effects/FidelityFX-CAS 、MIT License、Copyright (c) 2017-2019 Advanced Micro Devices, Inc.）のアルゴリズムを参考に独自に記述（原典のコードは含まない） | MIT License |
 | `imageeffects` | Unity の旧 Standard Assets (Effects) のシェーダー。Copyright (c) Unity Technologies | ライセンスの記載は無い。移植元の COM3D25.PostEffects.Plugin と同じ形で同梱 |
 | `filmic` | 出典の記載が無い。中身は Cinematic Image Effects と Kino Streak に近い | ライセンスの記載は無い。移植元と同じ形で同梱 |
-| `crcposteffects` | 本プラグインのオリジナル（CRC 3D 3 の URP 向けに書いたキャラマスク・深度の写し・光の筋のライト視点の深度など。ソースは `unity/Assets/Shaders/`） | MIT License（本プラグインと同じ） |
+| `crcposteffects` | 本プラグインのオリジナル（CRC 3D 3 の URP 向けに書いたキャラマスク・深度の写し・光の筋のライト視点の深度など。ソースは `unity/Assets/Shaders/`）。環境遮蔽の CORTAO の compute shader は、上記の CORTAO のヘッダーを含む | MIT License（本プラグインと同じ。CORTAO の部分は CORTAO の MIT License） |
 
 ## MIT License の本文
 

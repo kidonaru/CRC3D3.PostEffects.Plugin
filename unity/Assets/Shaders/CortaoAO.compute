@@ -1,0 +1,248 @@
+// CORTAO (https://github.com/theagentd/CORTAO, MIT, v1.0.3) の 3 パスを D3D11 (SM5) で動かす入出力。
+// アルゴリズムは CORTAO/*.hlsl (原本のヘッダー) にあり、ここはコールバックとカーネルの入口だけを書く
+#pragma kernel Prepass CORTAO_KERNEL_PREPASS
+#pragma kernel Main4 CORTAO_KERNEL_MAIN CORTAO_SAMPLE_COUNT=4 CORTAO_MAIN_NAME=Main4
+#pragma kernel Main6 CORTAO_KERNEL_MAIN CORTAO_SAMPLE_COUNT=6 CORTAO_MAIN_NAME=Main6
+#pragma kernel Main8 CORTAO_KERNEL_MAIN CORTAO_SAMPLE_COUNT=8 CORTAO_MAIN_NAME=Main8
+#pragma kernel Main12 CORTAO_KERNEL_MAIN CORTAO_SAMPLE_COUNT=12 CORTAO_MAIN_NAME=Main12
+#pragma kernel Main16 CORTAO_KERNEL_MAIN CORTAO_SAMPLE_COUNT=16 CORTAO_MAIN_NAME=Main16
+#pragma kernel Main24 CORTAO_KERNEL_MAIN CORTAO_SAMPLE_COUNT=24 CORTAO_MAIN_NAME=Main24
+#pragma kernel Main32 CORTAO_KERNEL_MAIN CORTAO_SAMPLE_COUNT=32 CORTAO_MAIN_NAME=Main32
+#pragma kernel Filter CORTAO_KERNEL_FILTER
+
+#define CORTAO_HLSL 1
+#define CORTAO_PERSPECTIVE_PROJECTION 1
+
+// 3 パスで共有する値 (CortaoParameters が詰める)
+uint _CortaoPackedResolution;
+uint _CortaoRandomSeed;
+uint _CortaoMipCount;
+
+// 範囲外を 0 とする読み出し。整数テクスチャの SampleLevel/Gather (SM6.7) とボーダー 0 のサンプラーの代わり
+Texture2D<float> _CortaoPackedData;
+
+uint CortaoLoadPacked(int2 pixel, uint mip)
+{
+    uint2 size = max(uint2(_CortaoPackedResolution & 0xFFFFu, _CortaoPackedResolution >> 16u) >> mip, 1u);
+    if (any(pixel < 0) || any(uint2(pixel) >= size))
+    {
+        return 0u;
+    }
+    return asuint(_CortaoPackedData.Load(int3(pixel, mip)));
+}
+
+// DepthNormalsSupplier が EncodeDepthNormal で詰めたビュー空間法線を戻す (UnityCG の DecodeViewNormalStereo と同じ式)
+Texture2D<float4> _CameraDepthNormalsTexture;
+
+float3 CortaoLoadViewNormal(int2 pixel)
+{
+    float4 enc = _CameraDepthNormalsTexture.Load(int3(pixel, 0));
+    const float kScale = 1.7777;
+    float3 nn = enc.xyz * float3(2.0 * kScale, 2.0 * kScale, 0.0) + float3(-kScale, -kScale, 1.0);
+    float g = 2.0 / dot(nn, nn);
+    return float3(g * nn.xy, g - 1.0);
+}
+
+#if defined(CORTAO_KERNEL_PREPASS)
+
+#include "CORTAO/CORTAOPrepass.hlsl"
+
+float _CortaoDepthScale;
+float _CortaoDepthOffset;
+
+Texture2D<float> _CameraDepthTexture;
+RWTexture2D<float> _CortaoPackedMip0;
+RWTexture2D<float> _CortaoPackedMip1;
+RWTexture2D<float> _CortaoPackedMip2;
+RWTexture2D<float> _CortaoPackedMip3;
+RWTexture2D<float> _CortaoPackedMip4;
+RWTexture2D<float> _CortaoPackedMip5;
+RWTexture2D<float> _CortaoPackedMip6;
+RWTexture2D<float> _CortaoPackedMip7;
+
+cortao_float cortao_loadDepth(cortao_int2 pixelCoords)
+{
+    return _CameraDepthTexture.Load(int3(pixelCoords, 0));
+}
+
+cortao_float3 cortao_loadNormal(cortao_int2 pixelCoords)
+{
+    return CortaoLoadViewNormal(pixelCoords);
+}
+
+void cortao_writePackedData(cortao_int2 pixelCoords, cortao_int mipLevel, cortao_uint data)
+{
+    float value = asfloat(data);
+    switch (mipLevel)
+    {
+        case 0: _CortaoPackedMip0[pixelCoords] = value; break;
+        case 1: _CortaoPackedMip1[pixelCoords] = value; break;
+        case 2: _CortaoPackedMip2[pixelCoords] = value; break;
+        case 3: _CortaoPackedMip3[pixelCoords] = value; break;
+        case 4: _CortaoPackedMip4[pixelCoords] = value; break;
+        case 5: _CortaoPackedMip5[pixelCoords] = value; break;
+        case 6: _CortaoPackedMip6[pixelCoords] = value; break;
+        default: _CortaoPackedMip7[pixelCoords] = value; break;
+    }
+}
+
+[numthreads(8, 8, 1)]
+void Prepass(uint2 pixelCoords : SV_DispatchThreadID)
+{
+    CORTAOPrepassParameters params;
+    params.packedResolution = _CortaoPackedResolution;
+    params.depthScale = _CortaoDepthScale;
+    params.depthOffset = _CortaoDepthOffset;
+    params.randomSeed = _CortaoRandomSeed;
+    params.mipCount = _CortaoMipCount;
+    params._padding0 = 0u;
+    params._padding1 = 0u;
+    params._padding2 = 0u;
+    cortao_prepass(pixelCoords, params);
+}
+
+#elif defined(CORTAO_KERNEL_MAIN)
+
+#define CORTAO_RAY_COUNT 16
+#define CORTAO_OCCLUDER_LOOKUP_TABLE 1
+#include "CORTAO/CORTAOMainPass.hlsl"
+
+float _CortaoNormalBias;
+float _CortaoRadius;
+float4 _CortaoUnprojectParams;
+float4 _CortaoProjectionParams;
+float _CortaoMaxApparentCircleRadiusCoefficient;
+float _CortaoMipBias;
+float _CortaoInverseMaxSlopeCompensation;
+float _CortaoBackfaceThreshold;
+float _CortaoBackfaceBoost;
+float _CortaoIntensity;
+
+// R16_UNORM のテーブル。R16_UINT を整数で SampleLevel するのは SM6.7 が要る
+Texture3D<float> _CortaoOccluderLut;
+SamplerState sampler_PointClamp;
+
+RWTexture2D<float> _CortaoOcclusionOutput;
+
+cortao_uint cortao_samplePackedData(cortao_float2 texCoords, cortao_float mipmap)
+{
+    uint mip = (uint)clamp((int)floor(mipmap + 0.5), 0, (int)_CortaoMipCount - 1);
+    uint2 size = max(uint2(_CortaoPackedResolution & 0xFFFFu, _CortaoPackedResolution >> 16u) >> mip, 1u);
+    return CortaoLoadPacked(int2(floor(texCoords * float2(size))), mip);
+}
+
+cortao_half3 cortao_loadNormal(cortao_int2 pixelCoords)
+{
+    return CortaoLoadViewNormal(pixelCoords);
+}
+
+cortao_uint cortao_sampleOccluderLookupTable(cortao_float3 texCoords)
+{
+    return (cortao_uint)(_CortaoOccluderLut.SampleLevel(sampler_PointClamp, texCoords, 0.0) * 65535.0 + 0.5);
+}
+
+// 可視率ではなく遮蔽量を書く。後段 (マスクの消し込み・Kino の合成) が R を遮蔽量として読むため
+void cortao_writeResult(cortao_int2 pixelCoords, cortao_half occlusion, cortao_half3 bentNormal,
+    cortao_half3x3 tangentSpaceTransform, cortao_uint rayBits)
+{
+    _CortaoOcclusionOutput[pixelCoords] = 1.0 - pow(saturate(occlusion), _CortaoIntensity);
+}
+
+uint2 CortaoDeinterleave(uint index)
+{
+    uint2 p = uint2(index, index) >> uint2(0, 1);
+    p &= 0x5555u;
+    p = (p ^ (p >> 1u)) & 0x3333u;
+    p = (p ^ (p >> 2u)) & 0x0f0fu;
+    p = (p ^ (p >> 4u)) & 0x00ffu;
+    return p;
+}
+
+[numthreads(16, 16, 1)]
+void CORTAO_MAIN_NAME(uint2 workgroupID : SV_GroupID, uint localIndex : SV_GroupIndex)
+{
+    CORTAOMainPassParameters params;
+    params.packedResolution = _CortaoPackedResolution;
+    params.randomSeed = _CortaoRandomSeed;
+    params.normalBias = _CortaoNormalBias;
+    params.radius = _CortaoRadius;
+    params.unprojectParams = _CortaoUnprojectParams;
+    params.projectionParams = _CortaoProjectionParams;
+    params.maxApparentCircleRadiusCoefficient = _CortaoMaxApparentCircleRadiusCoefficient;
+    params.mipBias = _CortaoMipBias;
+    params.inverseMaxSlopeCompensation = _CortaoInverseMaxSlopeCompensation;
+    params.backfaceThreshold = _CortaoBackfaceThreshold;
+    params.backfaceBoost = _CortaoBackfaceBoost;
+    params._padding0 = 0u;
+    params._padding1 = 0u;
+    params._padding2 = 0u;
+
+    uint2 pixelCoords = workgroupID * uint2(16, 16) + CortaoDeinterleave(localIndex);
+    cortao_mainPass(pixelCoords, params);
+}
+
+#elif defined(CORTAO_KERNEL_FILTER)
+
+#define CORTAO_LARGE_FILTER 1
+#include "CORTAO/CORTAOFilterPass.hlsl"
+
+float _CortaoFilterDepthSensitivity;
+float _CortaoFilterNormalSensitivity;
+
+Texture2D<float> _CortaoOcclusionInput;
+RWTexture2D<float> _CortaoFilterOutput;
+
+// Gather の 4 要素の並び (x=(u0,v1) y=(u1,v1) z=(u1,v0) w=(u0,v0)) を Load で再現する
+int2 CortaoGatherBase(cortao_float2 texCoords, cortao_int2 offset)
+{
+    uint2 res = uint2(_CortaoPackedResolution & 0xFFFFu, _CortaoPackedResolution >> 16u);
+    return int2(floor(texCoords * float2(res) - 0.5)) + offset;
+}
+
+cortao_uint4 cortao_gatherPackedData(cortao_float2 texCoords, cortao_int2 offset)
+{
+    int2 b = CortaoGatherBase(texCoords, offset);
+    return cortao_uint4(
+        CortaoLoadPacked(b + int2(0, 1), 0u),
+        CortaoLoadPacked(b + int2(1, 1), 0u),
+        CortaoLoadPacked(b + int2(1, 0), 0u),
+        CortaoLoadPacked(b, 0u));
+}
+
+float CortaoLoadOcclusion(int2 pixel)
+{
+    uint2 res = uint2(_CortaoPackedResolution & 0xFFFFu, _CortaoPackedResolution >> 16u);
+    if (any(pixel < 0) || any(uint2(pixel) >= res))
+    {
+        return 0.0;
+    }
+    return _CortaoOcclusionInput.Load(int3(pixel, 0));
+}
+
+cortao_half4 cortao_gatherSSAO(cortao_float2 texCoords, cortao_int2 offset)
+{
+    int2 b = CortaoGatherBase(texCoords, offset);
+    return cortao_half4(
+        CortaoLoadOcclusion(b + int2(0, 1)),
+        CortaoLoadOcclusion(b + int2(1, 1)),
+        CortaoLoadOcclusion(b + int2(1, 0)),
+        CortaoLoadOcclusion(b));
+}
+
+void cortao_writeFilterOutput(cortao_int2 pixelCoords, cortao_half ssao)
+{
+    _CortaoFilterOutput[pixelCoords] = ssao;
+}
+
+[numthreads(8, 8, 1)]
+void Filter(uint2 threadID : SV_DispatchThreadID)
+{
+    CORTAOFilterPassParameters params;
+    params.packedResolution = _CortaoPackedResolution;
+    params.depthSensitivity = _CortaoFilterDepthSensitivity;
+    params.normalSensitivity = _CortaoFilterNormalSensitivity;
+    params._padding0 = 0u;
+    cortao_filterPass(threadID, params);
+}
+
+#endif
