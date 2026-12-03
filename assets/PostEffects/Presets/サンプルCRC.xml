@@ -230,6 +230,7 @@
   </cinematicDepthOfField>
   <obscurance>
     <enabled>true</enabled>
+    <method>Cortao</method>
     <intensity>0.5</intensity>
     <radius>0.1</radius>
     <tint>
@@ -242,7 +243,7 @@
     <variableSampleCount>24</variableSampleCount>
     <downsampling>false</downsampling>
     <occlusionSource>DepthTexture</occlusionSource>
-    <colorMode>false</colorMode>
+    <colorMode>true</colorMode>
     <subTint>
       <r>0.5</r>
       <g>0.5</g>
@@ -258,6 +259,12 @@
     <blend>0</blend>
     <excludeCharacters>true</excludeCharacters>
     <excludeWater>true</excludeWater>
+    <cortaoQuality>Medium</cortaoQuality>
+    <cortaoIntensity>1</cortaoIntensity>
+    <cortaoRadius>0.5</cortaoRadius>
+    <cortaoScreenRadius>0.2</cortaoScreenRadius>
+    <cortaoSlopeCompensation>4</cortaoSlopeCompensation>
+    <cortaoBackfaceBoost>0</cortaoBackfaceBoost>
   </obscurance>
   <depthOfField>
     <enabled>false</enabled>
