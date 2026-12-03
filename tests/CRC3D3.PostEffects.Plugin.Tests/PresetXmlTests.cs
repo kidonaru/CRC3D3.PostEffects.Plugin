@@ -526,5 +526,49 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             Assert.Null(loaded);
             Assert.NotNull(error);
         }
+
+        [Fact]
+        public void 手法を持たない古いプリセットのアンチエイリアスはポストエフェクトで読み込まれる()
+        {
+            const string xml = "<?xml version=\"1.0\"?><PostEffectsPreset><antialiasing><enabled>true</enabled><mode>NFAA</mode></antialiasing></PostEffectsPreset>";
+            var loaded = PresetXml.Load(new StringReader(xml), out var error);
+
+            Assert.Null(error);
+            Assert.Equal(AntialiasingMethod.PostEffect, loaded.antialiasing.method);
+            Assert.Equal(AAMode.NFAA, loaded.antialiasing.mode);
+            Assert.Equal(TaaQuality.High, loaded.antialiasing.taaQuality);
+            Assert.Equal(0.1f, loaded.antialiasing.taaFrameInfluence);
+        }
+
+        [Fact]
+        public void アンチエイリアスの手法とSMAAとTAAの設定が保存して読み戻せる()
+        {
+            var preset = new PostEffectsPreset();
+            var a = preset.antialiasing;
+            a.enabled = true;
+            a.method = AntialiasingMethod.Taa;
+            a.smaaQuality = SmaaQuality.Medium;
+            a.taaQuality = TaaQuality.Low;
+            a.taaFrameInfluence = 0.3f;
+            a.taaJitterScale = 0.6f;
+            a.taaMipBias = -0.4f;
+            a.taaVarianceClampScale = 1.5f;
+            a.taaSharpening = 0.2f;
+
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+            Assert.Contains("<method>Taa</method>", sw.ToString());
+            var loaded = PresetXml.Load(new StringReader(sw.ToString()), out var error).antialiasing;
+
+            Assert.Null(error);
+            Assert.Equal(AntialiasingMethod.Taa, loaded.method);
+            Assert.Equal(SmaaQuality.Medium, loaded.smaaQuality);
+            Assert.Equal(TaaQuality.Low, loaded.taaQuality);
+            Assert.Equal(0.3f, loaded.taaFrameInfluence);
+            Assert.Equal(0.6f, loaded.taaJitterScale);
+            Assert.Equal(-0.4f, loaded.taaMipBias);
+            Assert.Equal(1.5f, loaded.taaVarianceClampScale);
+            Assert.Equal(0.2f, loaded.taaSharpening);
+        }
     }
 }

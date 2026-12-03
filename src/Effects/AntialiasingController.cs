@@ -19,6 +19,35 @@ namespace CRC3D3.PostEffects.Plugin
             set => setting.enabled = value;
         }
 
+        private readonly CameraAntialiasingOverride _cameraOverride = new CameraAntialiasingOverride();
+
+        public override void Apply()
+        {
+            var plan = AntialiasingPlan.From(setting, true);
+
+            var component = GetOrAddComponent();
+            if (component != null)
+            {
+                component.enabled = plan.drawsPostEffect;
+                ApplySetting(component);
+            }
+
+            var cameraGameObject = cameraObject;
+            _cameraOverride.Apply(cameraGameObject != null ? cameraGameObject.GetComponent<Camera>() : null, plan);
+        }
+
+        public override void Restore()
+        {
+            try
+            {
+                base.Restore();
+            }
+            finally
+            {
+                _cameraOverride.Restore();
+            }
+        }
+
         protected override void ApplySetting(AntialiasingAsPostEffect component)
         {
             if (component.ssaaShader == null)
@@ -78,8 +107,61 @@ namespace CRC3D3.PostEffects.Plugin
                 buttonSize = new Vector2(160, 20),
             };
 
+        private readonly GUIComboBox<AntialiasingMethod> _methodComboBox =
+            new GUIComboBox<AntialiasingMethod>
+            {
+                items = MTEUtils.GetEnumValues<AntialiasingMethod>(),
+                getName = (method, _) => MethodName(method),
+                buttonSize = new Vector2(160, 20),
+            };
+
+        private readonly GUIComboBox<SmaaQuality> _smaaQualityComboBox =
+            new GUIComboBox<SmaaQuality>
+            {
+                items = MTEUtils.GetEnumValues<SmaaQuality>(),
+                getName = (quality, _) => quality.ToString(),
+                buttonSize = new Vector2(160, 20),
+            };
+
+        private readonly GUIComboBox<TaaQuality> _taaQualityComboBox =
+            new GUIComboBox<TaaQuality>
+            {
+                items = MTEUtils.GetEnumValues<TaaQuality>(),
+                getName = (quality, _) => quality.ToString(),
+                buttonSize = new Vector2(160, 20),
+            };
+
+        private static string MethodName(AntialiasingMethod method)
+        {
+            switch (method)
+            {
+                case AntialiasingMethod.Smaa: return "SMAA";
+                case AntialiasingMethod.Taa: return "TAA";
+                default: return "ポストエフェクト";
+            }
+        }
+
         public override void DrawContent(GUIView view)
         {
+            view.BeginHorizontal();
+            {
+                view.DrawLabel("手法", 80, 20);
+                _methodComboBox.currentIndex = _methodComboBox.items.IndexOf(setting.method);
+                _methodComboBox.onSelected = (method, _) => { setting.method = method; SetDirty(); };
+                _methodComboBox.DrawButton(view);
+            }
+            view.EndLayout();
+
+            switch (setting.method)
+            {
+                case AntialiasingMethod.Smaa:
+                    DrawSmaaContent(view);
+                    return;
+                case AntialiasingMethod.Taa:
+                    DrawTaaContent(view);
+                    return;
+            }
+
             view.BeginHorizontal();
             {
                 view.DrawLabel("方式", 80, 20);
@@ -121,6 +203,45 @@ namespace CRC3D3.PostEffects.Plugin
                     });
                     break;
             }
+        }
+
+        private void DrawSmaaContent(GUIView view)
+        {
+            view.BeginHorizontal();
+            {
+                view.DrawLabel("品質", 80, 20);
+                _smaaQualityComboBox.currentIndex = _smaaQualityComboBox.items.IndexOf(setting.smaaQuality);
+                _smaaQualityComboBox.onSelected = (quality, _) => { setting.smaaQuality = quality; SetDirty(); };
+                _smaaQualityComboBox.DrawButton(view);
+            }
+            view.EndLayout();
+        }
+
+        private void DrawTaaContent(GUIView view)
+        {
+            var defaults = new AntialiasingSetting();
+
+            view.DrawLabel("MSAA は無効になります", -1, 20, Color.yellow);
+
+            view.BeginHorizontal();
+            {
+                view.DrawLabel("品質", 80, 20);
+                _taaQualityComboBox.currentIndex = _taaQualityComboBox.items.IndexOf(setting.taaQuality);
+                _taaQualityComboBox.onSelected = (quality, _) => { setting.taaQuality = quality; SetDirty(); };
+                _taaQualityComboBox.DrawButton(view);
+            }
+            view.EndLayout();
+
+            DrawSlider(view, "フレーム混合率", AntialiasingPlan.MinFrameInfluence, AntialiasingPlan.MaxFrameInfluence,
+                defaults.taaFrameInfluence, setting.taaFrameInfluence, v => setting.taaFrameInfluence = v);
+            DrawSlider(view, "ジッターの大きさ", 0f, 1f, defaults.taaJitterScale, setting.taaJitterScale,
+                v => setting.taaJitterScale = v);
+            DrawSlider(view, "ミップバイアス", -1f, 0f, defaults.taaMipBias, setting.taaMipBias,
+                v => setting.taaMipBias = v);
+            DrawSlider(view, "ばらつきの許容", AntialiasingPlan.MinVarianceClampScale, AntialiasingPlan.MaxVarianceClampScale,
+                defaults.taaVarianceClampScale, setting.taaVarianceClampScale, v => setting.taaVarianceClampScale = v);
+            DrawSlider(view, "シャープ", 0f, 1f, defaults.taaSharpening, setting.taaSharpening,
+                v => setting.taaSharpening = v);
         }
     }
 }
