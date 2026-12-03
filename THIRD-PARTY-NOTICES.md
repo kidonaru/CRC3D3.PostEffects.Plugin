@@ -34,8 +34,8 @@ AntialiasingAsPostEffect・Blur）は、再配布してよいと書面で確か�
 | `cinematic` | Unity Technologies の Cinematic Image Effects（https://bitbucket.org/Unity-Technologies/cinematic-image-effects ） | MIT License。Copyright (c) 2014-2015, Unity Technologies |
 | `lightshafts` | Robert Cupisz 氏の LightShafts（https://github.com/robertcupisz/LightShafts ） | Public domain |
 | `posteffects` | COM3D25.PostEffects.Plugin のオリジナル。PostEffect・GTToneMap は COM3D2.MotionTimelineEditor.Plugin から移植。CasSharpen は AMD FidelityFX CAS（https://github.com/GPUOpen-Effects/FidelityFX-CAS 、MIT License、Copyright (c) 2017-2019 Advanced Micro Devices, Inc.）のアルゴリズムを参考に独自に記述（原典のコードは含まない） | MIT License |
-| `imageeffects` | Unity の旧 Standard Assets (Effects) のシェーダー。Copyright (c) Unity Technologies | 再配布の条件を確認中（`docs/progress.md` の「ユーザーの判断待ち」） |
-| `filmic` | 出典の記載が無い。中身は Cinematic Image Effects と Kino Streak に近い | 確認中（同上） |
+| `imageeffects` | Unity の旧 Standard Assets (Effects) のシェーダー。Copyright (c) Unity Technologies | ライセンスの記載は無い。移植元の COM3D25.PostEffects.Plugin と同じ形で同梱 |
+| `filmic` | 出典の記載が無い。中身は Cinematic Image Effects と Kino Streak に近い | ライセンスの記載は無い。移植元と同じ形で同梱 |
 | `crcposteffects` | 本プラグインのオリジナル（CRC 3D 3 の URP 向けに書いたキャラマスク・深度の写し・光の筋のライト視点の深度など。ソースは `unity/Assets/Shaders/`） | MIT License（本プラグインと同じ） |
 
 ## MIT License の本文

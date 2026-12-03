@@ -19,7 +19,7 @@
 | 3 深度・法線系 | `docs/superpowers/plans/2026-11-29-plan3-depth-effects.md` | 済 | 完了 |
 | 4 Hub 系 3 種 | `docs/superpowers/plans/2026-11-29-plan4-hub-effects.md` | 済 | 完了 |
 | 5 キャラマスク系 | `docs/superpowers/plans/2026-11-29-plan5-character-mask.md` | 済 | 完了（メイドでの確認と、光の筋が出ない配置の件は判断待ち） |
-| 6 内蔵エフェクト・取り込み・仕上げ | `docs/superpowers/plans/2026-11-29-plan6-game-effects-and-finish.md` | 済 | 完了（Alt+P・GUI と Config の自動保存の手での確認、フォトモードとの併用、サンプルの見比べ、README の規約は判断待ち） |
+| 6 内蔵エフェクト・取り込み・仕上げ | `docs/superpowers/plans/2026-11-29-plan6-game-effects-and-finish.md` | 済 | 完了（Alt+P・GUI と Config の自動保存の手での確認、フォトモードとの併用、サンプルの見比べは判断待ち） |
 
 ## 進行中の計画の Task
 
