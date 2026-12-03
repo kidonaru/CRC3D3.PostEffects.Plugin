@@ -42,7 +42,6 @@ namespace CRC3D3.PostEffects.Plugin.Tests
                 taaJitterScale = 0.5f,
                 taaMipBias = -0.5f,
                 taaVarianceClampScale = 2f,
-                taaSharpening = 0.3f,
             };
             var plan = AntialiasingPlan.From(setting, true);
 
@@ -57,7 +56,7 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             Assert.Equal(0.5f, plan.taa.jitterScale);
             Assert.Equal(-0.5f, plan.taa.mipBias);
             Assert.Equal(2f, plan.taa.varianceClampScale);
-            Assert.Equal(0.3f, plan.taa.contrastAdaptiveSharpening);
+            Assert.Equal(0f, plan.taa.contrastAdaptiveSharpening);
         }
 
         [Fact]
@@ -96,7 +95,6 @@ namespace CRC3D3.PostEffects.Plugin.Tests
                 taaJitterScale = 3f,
                 taaMipBias = -5f,
                 taaVarianceClampScale = 100f,
-                taaSharpening = -1f,
             };
             var plan = AntialiasingPlan.From(setting, true);
 
@@ -119,7 +117,6 @@ namespace CRC3D3.PostEffects.Plugin.Tests
                 taaJitterScale = float.PositiveInfinity,
                 taaMipBias = float.NegativeInfinity,
                 taaVarianceClampScale = float.NaN,
-                taaSharpening = float.NaN,
             };
             var plan = AntialiasingPlan.From(setting, true);
 

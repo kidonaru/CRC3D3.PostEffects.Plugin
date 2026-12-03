@@ -23,8 +23,6 @@ namespace CRC3D3.PostEffects.Plugin
         public float taaJitterScale = 1f;
         public float taaMipBias = 0f;
         public float taaVarianceClampScale = 0.9f;
-        /// <summary>URP の contrastAdaptiveSharpening。0〜1</summary>
-        public float taaSharpening = 0f;
     }
 
     /// <summary>アンチエイリアスの手法。PostEffect は AAMode の自前の描画、Smaa・Taa は URP のカメラの機能を使う</summary>

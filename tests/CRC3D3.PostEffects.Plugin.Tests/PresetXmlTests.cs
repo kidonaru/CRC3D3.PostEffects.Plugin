@@ -554,12 +554,13 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             a.taaJitterScale = 0.6f;
             a.taaMipBias = -0.4f;
             a.taaVarianceClampScale = 1.5f;
-            a.taaSharpening = 0.2f;
 
             var sw = new StringWriter();
             PresetXml.Save(preset, sw);
             Assert.Contains("<method>Taa</method>", sw.ToString());
-            var loaded = PresetXml.Load(new StringReader(sw.ToString()), out var error).antialiasing;
+            // 消した要素 taaSharpening が残っている XML も読める
+            var xml = sw.ToString().Replace("<method>Taa</method>", "<method>Taa</method><taaSharpening>0.4</taaSharpening>");
+            var loaded = PresetXml.Load(new StringReader(xml), out var error).antialiasing;
 
             Assert.Null(error);
             Assert.Equal(AntialiasingMethod.Taa, loaded.method);
@@ -569,7 +570,6 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             Assert.Equal(0.6f, loaded.taaJitterScale);
             Assert.Equal(-0.4f, loaded.taaMipBias);
             Assert.Equal(1.5f, loaded.taaVarianceClampScale);
-            Assert.Equal(0.2f, loaded.taaSharpening);
         }
 
         [Fact]

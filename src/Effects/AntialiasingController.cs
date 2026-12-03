@@ -240,8 +240,6 @@ namespace CRC3D3.PostEffects.Plugin
                 v => setting.taaMipBias = v);
             DrawSlider(view, "ばらつきの許容", AntialiasingPlan.MinVarianceClampScale, AntialiasingPlan.MaxVarianceClampScale,
                 defaults.taaVarianceClampScale, setting.taaVarianceClampScale, v => setting.taaVarianceClampScale = v);
-            DrawSlider(view, "シャープ", 0f, 1f, defaults.taaSharpening, setting.taaSharpening,
-                v => setting.taaSharpening = v);
         }
     }
 }

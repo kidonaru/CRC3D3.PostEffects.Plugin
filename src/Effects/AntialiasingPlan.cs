@@ -74,7 +74,9 @@ namespace CRC3D3.PostEffects.Plugin
                     mipBias = Sanitize(setting.taaMipBias, defaults.taaMipBias, -1f, 0f),
                     varianceClampScale = Sanitize(setting.taaVarianceClampScale, defaults.taaVarianceClampScale,
                         MinVarianceClampScale, MaxVarianceClampScale),
-                    contrastAdaptiveSharpening = Sanitize(setting.taaSharpening, defaults.taaSharpening, 0f, 1f),
+                    // 設定から URP のシャープへ値を渡す形は採らない。URP の最終パスは入力をリニアとみなして sRGB へ変換するので、
+                    // ガンマ色空間の CRC では画面全体が白っぽくなる。シャープは casSharpen (TAA の後に掛かる) を使う
+                    contrastAdaptiveSharpening = 0f,
                 },
             };
         }
