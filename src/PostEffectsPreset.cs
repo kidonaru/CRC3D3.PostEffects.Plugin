@@ -69,6 +69,7 @@ namespace CRC3D3.PostEffects.Plugin
         public MaidHideSetting maidHide = new MaidHideSetting();
         public RimlightEffectSettings rimlight = new RimlightEffectSettings();
         public GameEffectSetting gameEffect = new GameEffectSetting();
+        public RenderScaleSetting renderScale = new RenderScaleSetting();
 
         private struct FieldPair
         {

@@ -40,6 +40,21 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         }
 
         [Fact]
+        public void 取り込むとレンダースケールは無効へ戻る()
+        {
+            var preset = Parse("<SepiaDef />", out var unresolved);
+            var settings = new EffectSettings();
+            settings.renderScale.enabled = true;
+            settings.renderScale.scale = 2f;
+
+            preset.ApplyTo(settings);
+
+            Assert.Empty(unresolved);
+            Assert.False(settings.renderScale.enabled);
+            Assert.Equal(new RenderScaleSetting().scale, settings.renderScale.scale);
+        }
+
+        [Fact]
         public void Parse_FieldRename_And_Vector3Split()
         {
             var preset = Parse(

@@ -514,6 +514,7 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         [InlineData("outlineColor")]
         [InlineData("lightShafts")]
         [InlineData("gameEffect")]
+        [InlineData("renderScale")]
         public void Preset_HasFieldForPortedEffect(string id)
         {
             Assert.NotNull(typeof(PostEffectsPreset).GetField(id));
@@ -569,6 +570,64 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             Assert.Equal(-0.4f, loaded.taaMipBias);
             Assert.Equal(1.5f, loaded.taaVarianceClampScale);
             Assert.Equal(0.2f, loaded.taaSharpening);
+        }
+
+        [Fact]
+        public void レンダースケールを持たないプリセットはレンダースケールが無効で読み込まれる()
+        {
+            const string xml = "<?xml version=\"1.0\"?><PostEffectsPreset><sepia><enabled>true</enabled></sepia></PostEffectsPreset>";
+            var loaded = PresetXml.Load(new StringReader(xml), out var error);
+
+            Assert.Null(error);
+            Assert.False(loaded.renderScale.enabled);
+            Assert.Equal(1.5f, loaded.renderScale.scale);
+            Assert.Equal(RenderUpscaleFilter.Auto, loaded.renderScale.filter);
+        }
+
+        [Fact]
+        public void レンダースケールの設定が保存して読み戻せる()
+        {
+            var preset = new PostEffectsPreset();
+            preset.renderScale.enabled = true;
+            preset.renderScale.scale = 0.75f;
+            preset.renderScale.filter = RenderUpscaleFilter.Fsr;
+
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+            Assert.Contains("<filter>Fsr</filter>", sw.ToString());
+            var loaded = PresetXml.Load(new StringReader(sw.ToString()), out var error).renderScale;
+
+            Assert.Null(error);
+            Assert.True(loaded.enabled);
+            Assert.Equal(0.75f, loaded.scale);
+            Assert.Equal(RenderUpscaleFilter.Fsr, loaded.filter);
+        }
+
+        [Fact]
+        public void レンダースケールはプリセットへの取り込みと適用で往復し既定のままなら書き出さない()
+        {
+            var source = new EffectSettings();
+            source.renderScale.enabled = true;
+            source.renderScale.scale = 2f;
+            source.renderScale.filter = RenderUpscaleFilter.Point;
+            var preset = new PostEffectsPreset();
+            preset.CaptureFrom(source);
+            var sw = new StringWriter();
+            PresetXml.Save(preset, sw);
+
+            var target = new EffectSettings();
+            PresetXml.Load(new StringReader(sw.ToString()), out var error).ApplyTo(target);
+
+            Assert.Null(error);
+            Assert.True(target.renderScale.enabled);
+            Assert.Equal(2f, target.renderScale.scale);
+            Assert.Equal(RenderUpscaleFilter.Point, target.renderScale.filter);
+
+            var defaults = new PostEffectsPreset();
+            defaults.CaptureFrom(new EffectSettings());
+            var defaultXml = new StringWriter();
+            PresetXml.Save(defaults, defaultXml);
+            Assert.DoesNotContain("<renderScale>", defaultXml.ToString());
         }
     }
 }
