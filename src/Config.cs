@@ -46,7 +46,7 @@ namespace CRC3D3.PostEffects.Plugin
         public bool simpleGradientColor = false;
 
         // プリセットに入れる形は採らない。環境の不具合を避ける設定なので、プリセットを読むたびに変わると避けられない
-        public NormalSource normalSource = NormalSource.Urp;
+        public NormalSource normalSource = NormalSource.Depth;
 
         /// <summary>固定プリセットの名前。PresetManager.DefaultPresetName はこの値を返す</summary>
         public const string DefaultPresetName = "デフォルト";
