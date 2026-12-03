@@ -81,6 +81,7 @@
     <Compile Include="../../src/StandardAssets/DepthOfFieldScatter.Enums.cs" Link="Linked/StandardAssets/DepthOfFieldScatter.Enums.cs" />
     <!-- Hub 系の設定は複数形の *Settings.cs なので、上のワイルドカードに入らない -->
     <Compile Include="../../src/Effects/HubStageInput.cs" Link="Linked/Effects/HubStageInput.cs" />
+    <Compile Include="../../src/Effects/CortaoParameters.cs" Link="Linked/Effects/CortaoParameters.cs" />
     <Compile Include="../../src/Effects/CharacterMaskRequest.cs" Link="Linked/Effects/CharacterMaskRequest.cs" />
     <Compile Include="../../src/Effects/OverrideTracker.cs" Link="Linked/Effects/OverrideTracker.cs" />
     <Compile Include="../../src/Effects/WaterMaterialTagger.cs" Link="Linked/Effects/WaterMaterialTagger.cs" />

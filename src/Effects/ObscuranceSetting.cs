@@ -5,6 +5,7 @@ namespace CRC3D3.PostEffects.Plugin
     public class ObscuranceSetting
     {
         public bool enabled = false;
+        public ObscuranceEffect.Method method = ObscuranceEffect.Method.Kino;
         public float intensity = 0.5f;
         public float radius = 0.1f;
         public Color tint = Color.gray;
@@ -18,5 +19,11 @@ namespace CRC3D3.PostEffects.Plugin
         public float blend = 0f;
         public bool excludeCharacters = true;
         public bool excludeWater = true;
+        public ObscuranceEffect.CortaoQuality cortaoQuality = ObscuranceEffect.CortaoQuality.Medium;
+        public float cortaoIntensity = CortaoParameters.DefaultIntensity;
+        public float cortaoRadius = CortaoParameters.DefaultRadius;
+        public float cortaoScreenRadius = CortaoParameters.DefaultScreenRadius;
+        public float cortaoSlopeCompensation = CortaoParameters.DefaultSlopeCompensation;
+        public float cortaoBackfaceBoost = CortaoParameters.DefaultBackfaceBoost;
     }
 }

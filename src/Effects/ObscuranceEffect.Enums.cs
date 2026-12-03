@@ -23,5 +23,25 @@ namespace CRC3D3.PostEffects.Plugin
             DepthNormalsTexture,
             GBuffer,
         }
+
+        [XmlType("ObscuranceMethod")]
+        public enum Method
+        {
+            Kino,
+            Cortao,
+        }
+
+        /// <summary>CORTAO の 1 画素あたりのサンプル数の段階。数は CortaoParameters.SampleCountOf で引く</summary>
+        [XmlType("ObscuranceCortaoQuality")]
+        public enum CortaoQuality
+        {
+            Minimal,
+            VeryLow,
+            Low,
+            Medium,
+            High,
+            VeryHigh,
+            Ultra,
+        }
     }
 }
