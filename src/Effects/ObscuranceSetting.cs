@@ -5,7 +5,7 @@ namespace CRC3D3.PostEffects.Plugin
     public class ObscuranceSetting
     {
         public bool enabled = false;
-        public ObscuranceEffect.Method method = ObscuranceEffect.Method.Kino;
+        public ObscuranceEffect.Method method = ObscuranceEffect.Method.Cortao;
         public float intensity = 0.5f;
         public float radius = 0.1f;
         public Color tint = Color.gray;
@@ -13,7 +13,7 @@ namespace CRC3D3.PostEffects.Plugin
         public int variableSampleCount = 24;
         public bool downsampling = false;
         public ObscuranceEffect.OcclusionSource occlusionSource = ObscuranceEffect.OcclusionSource.DepthTexture;
-        public bool colorMode = false;
+        public bool colorMode = true;
         public Color subTint = Color.gray;
         public Color subTint2 = Color.gray;
         public float blend = 0f;

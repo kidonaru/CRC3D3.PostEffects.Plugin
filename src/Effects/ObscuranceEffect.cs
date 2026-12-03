@@ -21,7 +21,7 @@ namespace CRC3D3.PostEffects.Plugin
         public bool downsampling = false;
         public OcclusionSource occlusionSource = OcclusionSource.DepthTexture;
         // 遮蔽を単色ではなく 2 色のグラデーションで塗る
-        public bool colorMode = false;
+        public bool colorMode = true;
         public Color subTint = Color.gray;
         public Color subTint2 = Color.gray;
         public float blend = 0f;
@@ -32,7 +32,7 @@ namespace CRC3D3.PostEffects.Plugin
         /// <summary>深度を書く不透明の水 (噴水の水しぶきなど) を AO の適用対象から除く</summary>
         public bool excludeWater = true;
 
-        public Method method = Method.Kino;
+        public Method method = Method.Cortao;
         public CortaoQuality cortaoQuality = CortaoQuality.Medium;
         public float cortaoIntensity = CortaoParameters.DefaultIntensity;
         public float cortaoRadius = CortaoParameters.DefaultRadius;

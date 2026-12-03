@@ -33,23 +33,25 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         }
 
         [Fact]
-        public void 手法を持たない古いプリセットの環境遮蔽はKinoで読み込まれる()
+        public void 手法とカラーモードを持たないプリセットの環境遮蔽はCORTAOとカラーモードで読み込まれる()
         {
             const string xml = "<?xml version=\"1.0\"?><PostEffectsPreset><obscurance><enabled>true</enabled><intensity>0.8</intensity></obscurance></PostEffectsPreset>";
             var loaded = PresetXml.Load(new StringReader(xml), out var error);
             Assert.Null(error);
-            Assert.Equal(ObscuranceEffect.Method.Kino, loaded.obscurance.method);
+            Assert.Equal(ObscuranceEffect.Method.Cortao, loaded.obscurance.method);
+            Assert.True(loaded.obscurance.colorMode);
             Assert.Equal(0.8f, loaded.obscurance.intensity);
             Assert.Equal(ObscuranceEffect.CortaoQuality.Medium, loaded.obscurance.cortaoQuality);
             Assert.Equal(CortaoParameters.DefaultRadius, loaded.obscurance.cortaoRadius);
         }
 
         [Fact]
-        public void 環境遮蔽のCORTAOの設定が保存して読み戻せる()
+        public void 環境遮蔽の手法とカラーモードとCORTAOの設定が保存して読み戻せる()
         {
             var preset = new PostEffectsPreset();
             var o = preset.obscurance;
-            o.method = ObscuranceEffect.Method.Cortao;
+            o.method = ObscuranceEffect.Method.Kino;
+            o.colorMode = false;
             o.cortaoQuality = ObscuranceEffect.CortaoQuality.Ultra;
             o.cortaoIntensity = 1.5f;
             o.cortaoRadius = 0.8f;
@@ -60,7 +62,8 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             PresetXml.Save(preset, sw);
             var loaded = PresetXml.Load(new StringReader(sw.ToString()), out var error).obscurance;
             Assert.Null(error);
-            Assert.Equal(ObscuranceEffect.Method.Cortao, loaded.method);
+            Assert.Equal(ObscuranceEffect.Method.Kino, loaded.method);
+            Assert.False(loaded.colorMode);
             Assert.Equal(ObscuranceEffect.CortaoQuality.Ultra, loaded.cortaoQuality);
             Assert.Equal(1.5f, loaded.cortaoIntensity);
             Assert.Equal(0.8f, loaded.cortaoRadius);
