@@ -5,10 +5,10 @@
 
 ## 現在地
 
-- 進行中の計画: URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）。Unit 1 完了
-- 次にやること: **Unit 2（SMAA / TAA）**
-- テスト件数: 209
-- 最後に実機確認が通った時点: 2026-12-04 Unit 1 の法線（スロット 1 のラウンジ、スロット 0 の部屋と屋外）
+- 進行中の計画: URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）。Unit 1・2 完了
+- 次にやること: **Unit 3（レンダースケール）**。ゲームの値を書いて戻す仕組みは `ValueOverride<T>`・`OverrideTarget<TTarget>`（Unit 2 で作った。下の Unit 2 の行を参照）を使う
+- テスト件数: 235
+- 最後に実機確認が通った時点: 2026-12-04 Unit 2 の SMAA / TAA（スロット 1 のラウンジ）
 
 ## 計画の状態
 
@@ -20,7 +20,7 @@
 | 4 Hub 系 3 種 | `docs/superpowers/plans/2026-11-29-plan4-hub-effects.md` | 済 | 完了 |
 | 5 キャラマスク系 | `docs/superpowers/plans/2026-11-29-plan5-character-mask.md` | 済 | 完了（メイドでの確認と、光の筋が出ない配置の件は判断待ち） |
 | 6 内蔵エフェクト・取り込み・仕上げ | `docs/superpowers/plans/2026-11-29-plan6-game-effects-and-finish.md` | 済 | 完了（Alt+P・GUI と Config の自動保存の手での確認、フォトモードとの併用、サンプルの見比べは判断待ち） |
-| URP の機能を使った画質向上 | `docs/superpowers/plans/2026-12-03-urp-native-quality.md` | 済 | 進行中（Unit 1 完了） |
+| URP の機能を使った画質向上 | `docs/superpowers/plans/2026-12-03-urp-native-quality.md` | 済 | 進行中（Unit 1・2 完了） |
 
 ## 進行中の計画の Task
 
@@ -28,8 +28,8 @@
 
 | Unit | 状態 | コミット | メモ |
 |---|---|---|---|
-| 1 法線を URP の法線から作る | 完了 | （このコミット） | 下の「Unit 1 の実機確認」を参照 |
-| 2 SMAA / TAA | 未着手 | | |
+| 1 法線を URP の法線から作る | 完了 | dd1b410 | 下の「Unit 1 の実機確認」を参照 |
+| 2 SMAA / TAA | 完了 | f1e5164・fdd603b・daaf5e2・97532cc（記録はこのコミット） | 下の「Unit 2 の実機確認」を参照。Unit 3 が使う形は「Unit 2 で作ったゲームの値を戻す仕組み」 |
 | 3 レンダースケール | 未着手 | | |
 | 4 文書と最終確認 | 未着手 | | |
 
@@ -47,6 +47,32 @@
 - 設定タブ: 「UI 倍率 %」の下に「法線の作り方」のコンボ（URP の法線 / 深度から復元）が出る。合成入力が届かないので、コンボで選ぶ操作は確かめていない（切り替えは eval で `config.normalSource` を書いて確かめた）
 - 1-e 合格。`effectsEnabled = false` で `lastEnqueuedFrame` と深度法線の `lastSuppliedFrame` が 34682 で止まり（680 フレーム後に確認）、カメラは `depthTextureMode` None・`requiresDepthTexture` false
 - 性能: 差なし（同じ場面の `Urp` と `Depth` の交互測定で −0.04 ms）。基準（変更前の DLL、親の作業でロード済みのスロット 1、20:56 の画面、ウィンドウを閉じて）は 16.949・16.690・17.000 ms（中央値 16.949、幅 0.31）、同じ画面で全エフェクト OFF は 16.926（1 回）。変更後は再起動とロードで画面の時刻と向きが変わったので、ロード直後のカメラ位置に止め、`Urp`・`Depth`・`Urp`・`Depth`・`Urp`・`Depth`・全 OFF の順で測った: `Urp` 15.706・15.972・15.492（中央値 15.706、幅 0.48）、`Depth` 15.768・15.747・15.710（中央値 15.747）、全 OFF 15.016。計画の式（変更後の中央値 − 基準の中央値）は −1.24 ms だが、全 OFF も 16.9 → 15.0 と同じだけ下がっているので場面の差で、変更の差ではない。深度法線のパス単体は 1920×1080 で 1 回 0.018〜0.024 ms（`Urp` と `Depth` で差なし。50 回流して 1 画素の読み戻しで待った計測）。フレーム時間を決めているのはゲーム自身の描画（全 OFF で 15.0 ms）で、内訳は確かめていない。`ScriptableRenderPassInput.Normal` を頼む前（変更前の DLL）と後でパスの並びは同じ 26 個で、プリパスは増えていない
+
+### Unit 2 で作ったゲームの値を戻す仕組み（Unit 3 で使う）
+
+- `ValueOverride<T>`（`src/Effects/ValueOverride.cs`）: 値 1 つの所有。`Apply(Func<T> read, Action<T> write, T value)`・`Release(read, write)`・`Forget()`・`isOwned`・`original`。書いた後に読み直した値を「最後に書いた値」にする（下の裁定）
+- `OverrideTarget<TTarget>`（`src/Effects/OverrideTarget.cs`）: 対象 1 つと項目の束。`new OverrideTarget<T>(isAlive)`、`Add<TValue>(read, write)` が `OverrideTarget<T>.Item<TValue>`（`Apply(value)`・`Release()`・`isOwned`・`original`）を返す。毎フレーム `Use(target)` を呼び、true のときだけ項目を `Apply` し、所有しない項目は `Release` する。`ReleaseAll()` で全部戻す。`Use` に別のインスタンスや null を渡すと前の対象を戻す（破棄済みなら書かずに忘れる）
+- 使い方の例は `src/Effects/CameraAntialiasingOverride.cs`（対象は `UniversalAdditionalCameraData`）。URP アセットなら `new OverrideTarget<UniversalRenderPipelineAsset>(a => a != null)` で同じ形になる
+- 無効化: `Plugin.LateUpdate` が `pluginEnabled` の true → false を検知して `PostEffectManager.RestoreAll()` を 1 回呼ぶ。コントローラーの `Restore` を通るので、Unit 3 は `Restore` で `ReleaseAll` を呼べばよい
+
+### Unit 2 の実機確認（2026-12-04、スロット 1 のラウンジ、1920×1080、ウィンドウ）
+
+DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を入れる前の DLL（sha256 3f2cf102…）、2-d〜2-g と性能の 2 回目は最終の DLL（sha256 fc7e69e5…。97532cc と同じソースから作った。このプロジェクトのビルドは毎回ハッシュが変わる）で確かめた。`TaaJitterRestorer` はゲームの影のパスの後に行列を設定し直すだけで、カメラの設定の書き戻しには関わらない（最終の DLL でもプリセットの読み込みで起動直後の値へ戻ることを見た）。起動直後のカメラの値は `antialiasing` None、`antialiasingQuality` High、`allowMSAA` true、`taaSettings` (High, 0.9, 1, 0, 0.9, 0)。MSAA は `QualitySettings.antiAliasing` 8、URP アセット 8。画像はスクラッチ（`C:\Users\kidon\AppData\Local\Temp\claude\s\540457450126\scratchpad\unit2\`）と devbridge の保存先（`C:\Users\kidon\.claude\plugins\data\crc3d3-devbridge-crc3d3-devbridge\screenshots\`）に置いた。読み方: カメラの値は eval で直接、パスの並びと色バッファの `antiAliasing` は `LegacyEffectPass.debugProbe`、TAA が走っているかは URP の `taaPersistentData` の蓄積 RT の大きさと最後に更新したフレーム、画面は `WaitForEndOfFrame` の `ReadPixels`。
+
+- 2-0 済み。eval で `antialiasing` FXAA、`antialiasingQuality` Low、`taaSettings` (Low, 0.8, 0.7, −0.3, 1.7, 0.4) にした（以下「S0」）。確認の後、起動直後の値へ戻した
+- 2-a 合格。`method = Smaa` で `antialiasing` SMAA、`allowMSAA` true のまま、自前の `AntialiasingAsPostEffect` は無効。OFF で S0 と一致
+- 2-b 合格。`method = Taa` で `allowMSAA` false、パスの並びに `MotionVectorRenderPass@401`、色バッファの `antiAliasing` 1（ON の前は 8）。OFF で方式・`allowMSAA`・TAA の 6 値が S0 と一致
+- 2-b2 合格。ON のまま PostEffect（カメラは S0 のまま、自前の描画が有効）→ Taa → スライダーを 2 回動かす（混合率 0.3・0.05、ジッター 0.5、品質 VeryHigh、ミップ −0.8、ばらつき 3、シャープ 0.6。カメラの値がそのとおりに変わる）→ Smaa（`allowMSAA` と TAA の 6 値が S0 へ戻り、品質 Medium を書く）→ PostEffect（方式と SMAA の品質が S0 へ戻る）。最後の値は S0 と一致
+- 2-b3 合格。TAA の間に eval で `antialiasingQuality` を Medium に書き、OFF にすると方式 FXAA・`allowMSAA` true（S0）へ戻り、品質は外が書いた Medium のまま残った。追加で、TAA の間に TAA が所有する `mipBias` を −0.1 に書くと、ON の間は −0.8 に書き直し、OFF で −0.1（外が書いた値）へ戻った
+- 2-c 合格。SMAA・TAA のそれぞれで `pluginEnabled = false`（25 フレーム後と 445 フレーム後の両方で S0 のまま。true へ戻すと再び書く）、`effectsEnabled = false`、プリセット「デフォルト」の読み込み、のどれでも S0 と一致。ウィンドウを開いて閉じた（`isEnable` true → false）後も TAA は掛かったまま（`MotionVectorRenderPass` あり、色バッファ 1）
+- UI: 「アンチエイリアス」を ON にすると先頭に「手法」が出る。TAA（capture-1796312028396-d07a0f）は「MSAA は無効になります」と品質・5 つのスライダー、SMAA（capture-1796312028785-7306a9）は品質だけ、ポストエフェクト（capture-1796312029156-dd6770）は今までの「方式」以下。合成入力が届かないので、コンボで選ぶ操作は eval で `method` を書いて代えた。「フレームの混ぜ具合」はラベル幅 100 で切れたので「フレーム混合率」にした（裁定）
+- 2-d 合格（TAA は `TaaJitterRestorer` を入れた後）。カメラと時間（`Time.timeScale = 0`）を止め、OFF・SMAA・TAA で画面全体を撮った（`2d-off-0.png`・`2d-smaa-0.png`・`2d-taa2-0.png`）。400×225 の切り抜きは `2d-window-400x225.png`（窓枠）・`2d-leaves-400x225.png`（植物の葉）、4 倍は `2d-window-zoom.png`・`2d-leaves-zoom.png`（左から OFF・SMAA・TAA）。隣の画素との輝度差の平均（小さいほど段が少ない）は、葉 OFF 20.8・SMAA 19.6・TAA 15.2、窓枠 OFF 4.64・SMAA 4.60・TAA 3.49。OFF でも MSAA 8x が掛かっているので、幾何の輪郭（窓枠）は OFF から滑らかで、SMAA の差は小さい。アルファで抜いた葉の段は SMAA で少し、TAA ではっきり減った（葉の網目状のディザも TAA で消える）。真っ黒・上下反転・プラグイン由来の例外なし
+  - 最初の DLL では TAA が輪郭を滑らかにしなかった（`noaa-taa-taastrong.png`: MSAA を切った AA 無しと TAA が同じ段。混合率 0.01 でも同じ）。ジッターを確かめるため混合率 1 で 16 フレーム撮って平均しても段が残った（`jit-cmp.png`）ので、不透明物にジッターが掛かっていない。原因はゲームの `DirectionalLightCustomShadowRendererFeature` の `CustomRenderPass`（`BeforeRenderingOpaques`、`DrawObjectsPass` の直前）で、影を描いた後に `cmd.SetViewProjectionMatrices(camera.worldToCameraMatrix, camera.projectionMatrix)` でジッターの無い行列に戻す。eval の Harmony でその直後にジッター付きの行列を設定し直すと滑らかになった（`taafix-cmp.png`: 左から AA 無し・直す前の TAA・直した TAA）ので、`TaaJitterRestorer` として入れた
+- 2-e 合格（揺れるエフェクトなし）。カメラと時間を止め、TAA を ON にしたまま連続 8 フレームの隣り合うフレームの画素差の平均（0〜255）を出した。植物の向き（右半分 960×1000）: TAA だけ 0.257・0.235、CORTAO 0.314・0.307（1.3 倍）、ブルーム 0.268（1.1 倍）、被写界深度 0.307（1.3 倍）。モブの向き（1500×900）: TAA だけ 0.200・0.193。輪郭の色にじみはキャラマスクの対象（メイド・主人公）が要るが、スロット 1 ではメイドはゲームが隠し、主人公は一人称で隠れている。主人公の Renderer の `forceRenderingOff` を一時的に外して正面から映し（ゲームの透過シルエットで描かれる。マスクに入ることは `showMask` で確かめた）、強さ 1 で測った: TAA だけ 0.203・0.196、色にじみ 0.173（0.9 倍）。終わった後で `forceRenderingOff` を元へ戻した。例外・真っ黒なし。2-e の画像は `2e-sheet.png`（CORTAO・ブルーム・被写界深度の 1 枚目）・`2e3-oc-small.png`
+- 2-e2 合格。モブの向きで、TAA が落ち着いた画面と比べた差（同じ操作なしで 30 フレーム後に撮った対照: 0.343・0.409・0.384）。OFF → 10 フレーム → ON の 30 フレーム後 0.294。OFF にしてカメラを別の向きへ動かし、ON にして 30 フレーム後と、その 120 フレーム後の差 0.296（前の向きの絵は残らない）。TAA → SMAA の 30 フレーム後と SMAA が落ち着いた画面の差 0.000、SMAA → TAA の 30 フレーム後と TAA が落ち着いた画面の差 0.432。解像度を 1280×720 へ変えると TAA の蓄積 RT も 1280×720 で更新され続け、1920×1080 へ戻した 30 フレーム後と変える前の差 0.380
+- 2-f 記録（尾引きは見えない。動くキャラは eval でモブを動かして代えた）。TAA でカメラを横へ 0.015 m/フレーム動かした 20 フレーム目（`2f-cam-zoom.png`: 左 SMAA・右 TAA）は、モブの周りに尾引きなし。歩くキャラが居ないので、モブ（`MNpc_body005…`）を eval で 0.02 m/フレーム横へ動かした（`2f-fast-zoom.png`・`2f-fast-edge.png`）。残像は見えず、髪の輪郭がわずかにぼける程度。`_MotionVectorTexture` を `ARGBFloat` へ写して読むと、カメラが動くときはモブの画素で −2.2〜−6.5 px、モブだけが動くときは 0。キャラのシェーダー `MyURP/MyURPShader` に `MotionVectors` パスが無い（`FindPass` が −1）ので、キャラ自身の動きは動きのベクトルに入らない。実際に歩く・踊るキャラの手足は未確認
+- 2-g 合格。TAA のまま `QualitySettings.antiAliasing` と URP アセットの `msaaSampleCount` を 2、次に 0 と 1 にしても、`MotionVectorRenderPass` があり、色バッファ 1、TAA の蓄積 RT は毎フレーム更新された。8・8 へ戻した
+- 性能: 差なし。基準（変更前の DLL、ロード直後のカメラ、全エフェクトはサンプルCRC、AA OFF）15.747・15.774・17.501 ms（中央値 15.774、幅 1.754）。同じ条件の追加 2 回 14.511・15.616。変更後の `method = PostEffect` かつ OFF: 1 回目の DLL 15.374・13.850・15.961（中央値 15.374、差 −0.40）、最終の DLL 14.922・16.045・14.219（中央値 14.922、差 −0.85）。どちらも基準の幅より小さい。記録: SMAA ON 15.686・15.833・15.549、TAA ON（1 回目の DLL）14.682・15.803・15.560、TAA ON（最終）14.346・14.486・13.974。TAA は MSAA 8x を外すので ON の方が短いこともある。どの状態も 14〜16 ms で、エフェクトの有無で動かないので、フレーム時間を決めているのはゲーム自身の処理（推測。内訳は測っていない）。測る間はウィンドウを閉じ、`targetFrameRate` を −1 にした（後で 60 へ戻した）
 
 計画 1 の Task は全 8 件完了（最終コミット b69c15b）。計画 2 の Task は全 7 件完了（最終コミット 1548d37）。計画 3 の Task は全 7 件完了（最終コミット 43b751f）。計画 4 の Task は全 3 件完了（最終コミット 4c910d2）。計画 5 の Task は全 10 件完了（最終コミット 0a7b43a。Task 9・10 の記録は bcda17d・0a7b43a、光の筋の調査は ce8fa38）。計画 6 の Task は全 6 件完了（最終コミットは Task 6 のコミット）。
 
@@ -279,6 +305,15 @@
 - 2026-12-04 / URP の機能を使った画質向上 Unit 1 / 1-a の「斜めに見下ろした向き」では天井が映らないので、斜めに見上げた向きを足して 4 つの向きで比べた
 - 2026-12-04 / URP の機能を使った画質向上 Unit 1 / 1-d の「空が見える屋外」は、屋外のセーブが無いので、スロット 0 の部屋から窓の外へカメラを出して確かめた。(i) の画素が 0 で「復元に落ちている」画像を撮れなかったので、パスの中で `_CameraNormalsTexture` を黒に差し替えて、画素ごとに復元へ落ちることを数で確かめた
 - 2026-12-04 / URP の機能を使った画質向上 Unit 1 / 性能の基準は親の作業でロード済みの画面（20:56）で測ったが、配備の再起動とロードで画面の時刻と向きが変わり、全 OFF の値も 16.9 → 15.0 ms と変わった。計画の式の差（−1.24 ms）は場面の差なので、合否は同じ場面で `Urp` と `Depth`（変更前と同じ処理）を交互に測った差で決め、深度法線のパス単体の GPU の時間も測った。測る間はウィンドウを閉じ（`isEnable = false`）、カメラを止めた
+- 2026-12-04 / URP の機能を使った画質向上 Unit 2 / `ValueOverride<T>` の「最後に書いた値」は、要求値ではなく書いた直後に読み直した値にした。URP の `taaSettings` は setter で値を丸め（`baseBlendFactor` は `1 - frameInfluence` で持つので、書いた値と読んだ値がずれうる）、要求値で比べると毎フレーム「外が書いた」と取り違えて元の値を失うため。書く前に今の値を「最後に書いた値」にしておき、`write` が例外を投げても `Release` で元の値へ戻せるようにした
+- 2026-12-04 / URP の機能を使った画質向上 Unit 2 / SMAA の品質の列挙型は計画の `AntialiasingQuality` ではなく `SmaaQuality` にした。URP に同名の `UnityEngine.Rendering.Universal.AntialiasingQuality` があり、`using UnityEngine.Rendering.Universal` のファイルで曖昧になるため。XML の型名は `AntialiasingMethod`・`AntialiasingSmaaQuality`・`AntialiasingTaaQuality`。3 つの列挙型は `AntialiasingSetting.cs` に置き、テストへは `*Setting.cs` のワイルドカードで入る
+- 2026-12-04 / URP の機能を使った画質向上 Unit 2 / 計画の `CameraAntialiasingState` は作らず、`AntialiasingPlan` が手法・SMAA の品質・`TaaValues` と、所有する項目（`ownsMode`・`ownsSmaaQuality`・`ownsAllowMsaa`・`ownsTaa`・`drawsPostEffect`）を持つ形にした。方式は手法から決まり、`allowMSAA` に書く値は常に false なので、値として持つ意味が無いため。元の値は項目ごとの `ValueOverride` が URP の型のまま持つ
+- 2026-12-04 / URP の機能を使った画質向上 Unit 2 / 対象の切り替えのクラスは `OverrideTarget<TTarget>` と入れ子の `Item<T>` にした。対象はカメラではなく `UniversalAdditionalCameraData`（`allowMSAA` だけ `GetComponent<Camera>()` で読み書きする）。URP のカメラでないカメラは null として扱い、前のカメラを戻すため
+- 2026-12-04 / URP の機能を使った画質向上 Unit 2 / 新しい要素（`method` と SMAA・TAA の 7 つ）は `AntialiasingSetting` の既存の要素の後ろに置いた。書き出す XML の既存の要素の並びを変えないため
+- 2026-12-04 / URP の機能を使った画質向上 Unit 2 / TAA を ON にしても輪郭が滑らかにならなかった。ゲームの影の描画パス（`DirectionalLightCustomShadowRendererFeature` の `CustomRenderPass.RenderShadow`）が、影を描いた後でカメラの行列をジッターの無い `camera.projectionMatrix` で設定し直すため（Unit 2 の 2-d）。計画にない `TaaJitterRestorer`（`src/Rendering/TaaJitterRestorer.cs`）を足し、Harmony の postfix で `cameraData.GetProjectionMatrix()`（ジッター付き）を設定し直す。ジッターが無いフレーム（TAA が動いていない）は `camera.projectionMatrix` と同じなので何もしない。対象が見つからない・パッチに失敗したときは警告かエラーを出して TAA を滑らかにしないまま動く。計画の「条件を補う書き換えはしない」は TAA が止まる条件の話で、これは TAA が動いているのに効かない原因を塞ぐもの
+- 2026-12-04 / URP の機能を使った画質向上 Unit 2 / TAA を始めるときの `resetHistory` は書かない。URP は TAA が止まったフレームで蓄積 RT を手放し、次に確保したときに履歴を捨てる（2-e2 で、OFF の間にカメラを動かしても前の絵が残らないことを確かめた）
+- 2026-12-04 / URP の機能を使った画質向上 Unit 2 / 2-e の「キャラマスクを使うエフェクト」は、スロット 1 にマスクの対象が映らない（メイドはゲームが隠し、主人公は一人称で隠れている。モブはマスクに入らない）ので、主人公の Renderer の `forceRenderingOff` を一時的に外して確かめ、元へ戻した。2-f の「動くキャラ」は歩くキャラが居ないので、モブを eval で動かして代えた
+- 2026-12-04 / URP の機能を使った画質向上 Unit 2 / 性能は同じ条件でも 1 回ごとに 14〜17.5 ms とばらつき、基準の幅が 1.75 ms あった。計画の式（変更後の中央値 − 基準の中央値）は −0.40・−0.85 ms で、どちらも幅より小さいので「差なし」とした
 
 ## ユーザーの判断待ち
 

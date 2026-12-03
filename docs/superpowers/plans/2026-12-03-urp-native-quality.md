@@ -144,30 +144,31 @@ public struct CameraAntialiasingState   // カメラへ書く値、兼、覚え�
 
 **作業**
 
-- [ ] 作業前の基準値を測る
-- [ ] `AntialiasingSetting` に上の要素を足す
-- [ ] `AntialiasingPlan`（純粋関数）と `CameraAntialiasingState` を書き、テストする
-- [ ] `ValueOverride<T>` と対象の切り替えのクラスを書き、テストする。テストの `.csproj` は純粋なファイルを明示的にリンクしているので、新しいファイル（`ValueOverride`・`AntialiasingPlan`・enum・状態の型）を足す
-- [ ] `Plugin` に `pluginEnabled` の true → false を検知して `RestoreAll` を 1 回呼ぶ処理を足す
-- [ ] `CameraAntialiasingOverride` を書く。`Apply(Camera, plan)` と `Restore()`
-- [ ] `AntialiasingController`: `method != PostEffect` の間は `AntialiasingAsPostEffect` コンポーネントを描画に出さない（`EffectControllerBase<,>` の仕組みに沿い、コンポーネントの `enabled` を false にする形を取る。描画ホストは `isActiveAndEnabled` で外す）。毎フレームの適用の中で `CameraAntialiasingOverride.Apply` を呼び、エフェクト OFF・`Restore`・プラグインの後始末で `Restore` を呼ぶ。メインカメラを取れないフレームも `Apply(null, …)` を通して古いカメラを手放す
-- [ ] UI: 「手法」コンボ（ポストエフェクト / SMAA / TAA）を先頭に足す。`PostEffect` のときだけ今の「方式」以下を出す。SMAA は「品質」、TAA は「品質」「フレームの混ぜ具合」「ジッターの大きさ」「ミップバイアス」「ばらつきの許容」「シャープ」。TAA のときは「MSAA は無効になります」の 1 行を出す
-- [ ] 単体テスト: `AntialiasingPlan`（3 手法の出力と所有する項目、範囲外・NaN の収め方）、`PresetXmlTests`（`method` の無い XML が `PostEffect`、新要素の読み書き）、`ValueOverride`（要求値の変更で元の値が変わらない、外が 1 項目だけ書いたときその項目だけ元の値が更新される、`Release` 直前に外が書いた値は残る、二重の `Release`、`Forget`）、対象の切り替え（生きている古い対象は戻す、破棄済みは書かない、null、A → B → A、途中の例外の後の `Release`）
+- [x] 作業前の基準値を測る
+- [x] `AntialiasingSetting` に上の要素を足す
+- [x] `AntialiasingPlan`（純粋関数）と `CameraAntialiasingState` を書き、テストする
+- [x] `ValueOverride<T>` と対象の切り替えのクラスを書き、テストする。テストの `.csproj` は純粋なファイルを明示的にリンクしているので、新しいファイル（`ValueOverride`・`AntialiasingPlan`・enum・状態の型）を足す
+- [x] `Plugin` に `pluginEnabled` の true → false を検知して `RestoreAll` を 1 回呼ぶ処理を足す
+- [x] `CameraAntialiasingOverride` を書く。`Apply(Camera, plan)` と `Restore()`
+- [x] `AntialiasingController`: `method != PostEffect` の間は `AntialiasingAsPostEffect` コンポーネントを描画に出さない（`EffectControllerBase<,>` の仕組みに沿い、コンポーネントの `enabled` を false にする形を取る。描画ホストは `isActiveAndEnabled` で外す）。毎フレームの適用の中で `CameraAntialiasingOverride.Apply` を呼び、エフェクト OFF・`Restore`・プラグインの後始末で `Restore` を呼ぶ。メインカメラを取れないフレームも `Apply(null, …)` を通して古いカメラを手放す
+- [x] （実装中に追加）`TaaJitterRestorer`: ゲームの影の描画パス（`DirectionalLightCustomShadowRendererFeature` の `CustomRenderPass.RenderShadow`）が `camera.projectionMatrix` で行列を設定し直して TAA のジッターを外すので、Harmony の postfix でジッター付きの行列を設定し直す。ジッターが無いフレームは何もしない。これが無いと TAA は輪郭を滑らかにせず、MSAA だけが外れる（`docs/progress.md` の Unit 2 の 2-d）
+- [x] UI: 「手法」コンボ（ポストエフェクト / SMAA / TAA）を先頭に足す。`PostEffect` のときだけ今の「方式」以下を出す。SMAA は「品質」、TAA は「品質」「フレームの混ぜ具合」「ジッターの大きさ」「ミップバイアス」「ばらつきの許容」「シャープ」。TAA のときは「MSAA は無効になります」の 1 行を出す
+- [x] 単体テスト: `AntialiasingPlan`（3 手法の出力と所有する項目、範囲外・NaN の収め方）、`PresetXmlTests`（`method` の無い XML が `PostEffect`、新要素の読み書き）、`ValueOverride`（要求値の変更で元の値が変わらない、外が 1 項目だけ書いたときその項目だけ元の値が更新される、`Release` 直前に外が書いた値は残る、二重の `Release`、`Forget`）、対象の切り替え（生きている古い対象は戻す、破棄済みは書かない、null、A → B → A、途中の例外の後の `Release`）
 
 **実機確認（合格の条件）**
 
-- [ ] 2-0 確認の前に、カメラの元の値を既定でない値にしておく（eval で `antialiasing = FXAA`、`antialiasingQuality = Low`、`taaSettings` の 6 値を既定と違う値に書く）。以下の「元へ戻る」は、この値と一致することで見る。全部終えたら起動直後の値へ戻す
-- [ ] 2-a `method = Smaa` で、カメラの `antialiasing` が SMAA、`allowMSAA` は true のまま。OFF にすると 2-0 の値へ戻る
-- [ ] 2-b `method = Taa` で、`allowMSAA` が false、パスの並びに `MotionVectorRenderPass` があり、色バッファの `antiAliasing` が 1。OFF にすると方式・`allowMSAA`・TAA の 6 値が 2-0 の値へ戻る
-- [ ] 2-b2 ON のまま手法を PostEffect → Taa → Smaa → PostEffect と変える。Taa → Smaa で `allowMSAA` と TAA の 6 値が戻り、Smaa → PostEffect で方式と SMAA の品質が戻る。途中で TAA のスライダーを動かしても、最後に戻る値は 2-0 の値のまま
-- [ ] 2-b3 TAA の間に eval で `antialiasingQuality` だけを書き換え、OFF にする。方式と `allowMSAA` は 2-0 の値へ戻り、自分の書いた TAA / false が残らない
-- [ ] 2-c `pluginEnabled = false`、`effectsEnabled = false`、プリセット「デフォルト」の読み込み、のどれでも 2-a・2-b の値が元へ戻る。`pluginEnabled = false` のまま数フレーム置いても戻ったまま。ウィンドウを閉じただけ（`isEnable = false`）ではエフェクトは掛かり続ける
-- [ ] 2-d TAA・SMAA それぞれで、窓枠や植物の葉を 400×225 に切り抜いた画像を OFF と並べ、輪郭の段が減っている。真っ黒・上下反転・例外が無い
-- [ ] 2-e TAA を ON にしたまま、環境遮蔽（CORTAO）・ブルーム・被写界深度・キャラマスクを使うエフェクト（輪郭の色にじみ）を 1 つずつ ON にする。カメラも場面も止めた状態で、連続する 8 フレームの画面を取り、隣り合うフレームの画素の差の平均を出す。TAA だけのときの差と比べて 2 倍を超えたエフェクトは「揺れる」と判定し、名前と数値を `docs/progress.md` の判断待ちに書く（その項目は確認済みと書かない）。例外・真っ黒は不合格
-- [ ] 2-e2 TAA を OFF → ON、手法の切り替え、解像度の変更（1280×720 へ変えて戻す）の直後の数フレームに、前の絵の残像が残り続けない（30 フレーム後の画面が切り替え前と差なし）
-- [ ] 2-f TAA を ON にしてカメラを動かす（`CameraMain` を一時的に止めて transform を書く）。モブの周りの尾引きの有無を連続フレームで記録する。動いているキャラ（歩くモブ、またはモーション中のメイド）を映せれば同じく記録する。映せなければ「動くキャラは未確認」と書く。尾を引いても不合格にはしない。README には見えたとおりの制約を書き、原因（MotionVectors パスの有無）は `_MotionVectorTexture` のキャラの画素を読んで確かめた範囲だけ書く
-- [ ] 2-g TAA を ON にしたままオプションで MSAA の段数を変えても、TAA が走り続ける（`allowMSAA` はカメラごとの値なので影響しないはず。ゲームの設定画面を eval から操作できなければ、`QualitySettings.antiAliasing` と URP アセットの `msaaSampleCount` を直接書いて確かめ、元へ戻す）
-- [ ] 性能: `method = PostEffect` かつ OFF の状態が基準値と差なし（+0.3 ms 以内）。SMAA・TAA の ON の値は記録だけする
+- [x] 2-0 確認の前に、カメラの元の値を既定でない値にしておく（eval で `antialiasing = FXAA`、`antialiasingQuality = Low`、`taaSettings` の 6 値を既定と違う値に書く）。以下の「元へ戻る」は、この値と一致することで見る。全部終えたら起動直後の値へ戻す
+- [x] 2-a `method = Smaa` で、カメラの `antialiasing` が SMAA、`allowMSAA` は true のまま。OFF にすると 2-0 の値へ戻る
+- [x] 2-b `method = Taa` で、`allowMSAA` が false、パスの並びに `MotionVectorRenderPass` があり、色バッファの `antiAliasing` が 1。OFF にすると方式・`allowMSAA`・TAA の 6 値が 2-0 の値へ戻る
+- [x] 2-b2 ON のまま手法を PostEffect → Taa → Smaa → PostEffect と変える。Taa → Smaa で `allowMSAA` と TAA の 6 値が戻り、Smaa → PostEffect で方式と SMAA の品質が戻る。途中で TAA のスライダーを動かしても、最後に戻る値は 2-0 の値のまま
+- [x] 2-b3 TAA の間に eval で `antialiasingQuality` だけを書き換え、OFF にする。方式と `allowMSAA` は 2-0 の値へ戻り、自分の書いた TAA / false が残らない
+- [x] 2-c `pluginEnabled = false`、`effectsEnabled = false`、プリセット「デフォルト」の読み込み、のどれでも 2-a・2-b の値が元へ戻る。`pluginEnabled = false` のまま数フレーム置いても戻ったまま。ウィンドウを閉じただけ（`isEnable = false`）ではエフェクトは掛かり続ける
+- [x] 2-d TAA・SMAA それぞれで、窓枠や植物の葉を 400×225 に切り抜いた画像を OFF と並べ、輪郭の段が減っている。真っ黒・上下反転・例外が無い
+- [x] 2-e TAA を ON にしたまま、環境遮蔽（CORTAO）・ブルーム・被写界深度・キャラマスクを使うエフェクト（輪郭の色にじみ）を 1 つずつ ON にする。カメラも場面も止めた状態で、連続する 8 フレームの画面を取り、隣り合うフレームの画素の差の平均を出す。TAA だけのときの差と比べて 2 倍を超えたエフェクトは「揺れる」と判定し、名前と数値を `docs/progress.md` の判断待ちに書く（その項目は確認済みと書かない）。例外・真っ黒は不合格
+- [x] 2-e2 TAA を OFF → ON、手法の切り替え、解像度の変更（1280×720 へ変えて戻す）の直後の数フレームに、前の絵の残像が残り続けない（30 フレーム後の画面が切り替え前と差なし）
+- [x] 2-f TAA を ON にしてカメラを動かす（`CameraMain` を一時的に止めて transform を書く）。モブの周りの尾引きの有無を連続フレームで記録する。動いているキャラ（歩くモブ、またはモーション中のメイド）を映せれば同じく記録する。映せなければ「動くキャラは未確認」と書く。尾を引いても不合格にはしない。README には見えたとおりの制約を書き、原因（MotionVectors パスの有無）は `_MotionVectorTexture` のキャラの画素を読んで確かめた範囲だけ書く
+- [x] 2-g TAA を ON にしたままオプションで MSAA の段数を変えても、TAA が走り続ける（`allowMSAA` はカメラごとの値なので影響しないはず。ゲームの設定画面を eval から操作できなければ、`QualitySettings.antiAliasing` と URP アセットの `msaaSampleCount` を直接書いて確かめ、元へ戻す）
+- [x] 性能: `method = PostEffect` かつ OFF の状態が基準値と差なし（+0.3 ms 以内）。SMAA・TAA の ON の値は記録だけする
 
 ## Unit 3: レンダースケール
 
