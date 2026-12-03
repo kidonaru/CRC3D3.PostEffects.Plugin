@@ -53,8 +53,18 @@ namespace CRC3D3.PostEffects.Plugin
             {
                 return;
             }
+            RenderPipelineManager.beginContextRendering += OnBeginContextRendering;
             RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
             _installed = true;
+        }
+
+        // 起動時の 1 回だけ購読する案は採らない。後から購読したゲームの鏡 (Mirror_2DandOculus) が、
+        // 同じ beginCameraRendering の中で同じレンダラーを RenderSingleCamera で回し、積んだパスを先に消費する。
+        // メインカメラの描画には何も残らず、鏡が有効な間はエフェクトが全部効かない
+        private void OnBeginContextRendering(ScriptableRenderContext context, List<Camera> cameras)
+        {
+            RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+            RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
         }
 
         /// <summary>購読を解除し、一時 RT を返し、故障の記録を消す</summary>
@@ -62,6 +72,7 @@ namespace CRC3D3.PostEffects.Plugin
         {
             if (_installed)
             {
+                RenderPipelineManager.beginContextRendering -= OnBeginContextRendering;
                 RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
                 _installed = false;
             }
