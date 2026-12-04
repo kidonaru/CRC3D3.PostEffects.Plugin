@@ -516,6 +516,7 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         [InlineData("gameEffect")]
         [InlineData("renderScale")]
         [InlineData("globalIllumination")]
+        [InlineData("banding")]
         public void Preset_HasFieldForPortedEffect(string id)
         {
             Assert.NotNull(typeof(PostEffectsPreset).GetField(id));
@@ -684,6 +685,44 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             var defaults = new PostEffectsPreset();
             defaults.CaptureFrom(new EffectSettings());
             Assert.DoesNotContain("<globalIllumination>", SaveToString(defaults));
+        }
+    
+
+        [Fact]
+        public void 階調の段差の要素を持たないプリセットは無効で読み込まれる()
+        {
+            const string xml = "<?xml version=\"1.0\"?><PostEffectsPreset><sepia><enabled>true</enabled></sepia></PostEffectsPreset>";
+            var loaded = PresetXml.Load(new StringReader(xml), out var error).banding;
+
+            Assert.Null(error);
+            Assert.False(loaded.enabled);
+            Assert.True(loaded.highPrecision);
+            Assert.True(loaded.dither);
+        }
+
+        [Fact]
+        public void 階調の段差の設定がプリセットへの取り込みと保存と適用で往復し既定のままなら書き出さない()
+        {
+            var source = new EffectSettings();
+            source.banding.enabled = true;
+            source.banding.highPrecision = false;
+            source.banding.dither = false;
+            var preset = new PostEffectsPreset();
+            preset.CaptureFrom(source);
+            var xml = SaveToString(preset);
+            Assert.Contains("<banding>", xml);
+
+            var target = new EffectSettings();
+            PresetXml.Load(new StringReader(xml), out var error).ApplyTo(target);
+
+            Assert.Null(error);
+            Assert.True(target.banding.enabled);
+            Assert.False(target.banding.highPrecision);
+            Assert.False(target.banding.dither);
+
+            var defaults = new PostEffectsPreset();
+            defaults.CaptureFrom(new EffectSettings());
+            Assert.DoesNotContain("<banding>", SaveToString(defaults));
         }
     }
 }

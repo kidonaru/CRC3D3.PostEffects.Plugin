@@ -5,10 +5,10 @@
 
 ## 現在地
 
-- 進行中の計画: 階調の段差を抑える（`docs/superpowers/plans/2026-12-05-banding-dither.md`）。Unit 1 完了。間接光（画面空間 GI）（`docs/superpowers/plans/2026-12-04-screen-space-gi.md`）は Unit 1〜5 完了（Unit 5 の `docs-review` は依頼元が通す）。URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）は Unit 1〜4 完了で、判断待ちの項目が残る
+- 進行中の計画: 階調の段差を抑える（`docs/superpowers/plans/2026-12-05-banding-dither.md`）。Unit 1〜3 完了（Unit 4 は別の担当）。間接光（画面空間 GI）（`docs/superpowers/plans/2026-12-04-screen-space-gi.md`）は Unit 1〜5 完了（Unit 5 の `docs-review` は依頼元が通す）。URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）は Unit 1〜4 完了で、判断待ちの項目が残る
 - 次にやること: 間接光の Unit 5 の `docs-review`（依頼元）。リリース（バージョン上げ・変更履歴・公開）はユーザーの指示を待つ。ドキュメントサイト（`CRC3D3.Docs`）の間接光の説明はコミット済みで push していないので、リリースに合わせて push する。URP の画質向上の判断待ちの項目もユーザーに決めてもらう
-- テスト件数: 293
-- 最後に実機確認が通った時点: 2026-12-05 スタイリッシュフォグの段の修正（スロット 3 のラウンジ）
+- テスト件数: 305
+- 最後に実機確認が通った時点: 2026-12-05 階調の段差を抑える Unit 3（スロット 2 の砂浜）
 
 ## 計画の状態
 
@@ -21,7 +21,7 @@
 | 5 キャラマスク系 | `docs/superpowers/plans/2026-11-29-plan5-character-mask.md` | 済 | 完了（メイドでの確認と、光の筋が出ない配置の件は判断待ち） |
 | 6 内蔵エフェクト・取り込み・仕上げ | `docs/superpowers/plans/2026-11-29-plan6-game-effects-and-finish.md` | 済 | 完了（Alt+P・GUI と Config の自動保存の手での確認、フォトモードとの併用、サンプルの見比べは判断待ち） |
 | URP の機能を使った画質向上 | `docs/superpowers/plans/2026-12-03-urp-native-quality.md` | 済 | 完了（判断待ちの項目が残る） |
-| 階調の段差を抑える（64bit とディザ） | `docs/superpowers/plans/2026-12-05-banding-dither.md` | 済 | 進行中（Unit 1 完了） |
+| 階調の段差を抑える（64bit とディザ） | `docs/superpowers/plans/2026-12-05-banding-dither.md` | 済 | 進行中（Unit 1〜3 完了） |
 | 間接光（画面空間 GI） | `docs/superpowers/plans/2026-12-04-screen-space-gi.md` | 済 | 完了（Unit 5 の `docs-review` は依頼元が通す。リリースは指示待ち。試作は捨て前提でスクラッチにあり、リポジトリには無い） |
 
 ## 進行中の計画の Task
@@ -33,8 +33,8 @@
 | Unit | 状態 | コミット | メモ |
 |---|---|---|---|
 | 1 計測の道具と 64bit の影響の洗い出し | 完了 | a867186 | `tools/banding-metrics.py`・`tools/precision-audit.md`。下の「階調 Unit 1 の実機確認」を参照。直すのはブルームだけ |
-| 2 64bit で変わるエフェクトの修正 | 完了 | Unit 2 のコミット | ブルームの Auto を常に LDR にし、使わなくなった `UsesScreenBlend` の `source` を消した。ビルド警告 0、テスト 293 件。下の「階調 Unit 2 の実機確認」を参照 |
-| 3 精度の上書き | 未着手 | | |
+| 2 64bit で変わるエフェクトの修正 | 完了 | 56bdd04 | ブルームの Auto を常に LDR にし、使わなくなった `UsesScreenBlend` の `source` を消した。ビルド警告 0、テスト 293 件。下の「階調 Unit 2 の実機確認」を参照 |
+| 3 精度の上書き | 完了 | Unit 3 のコミット | `BandingSetting`・`BandingPlan`・`BandingController`、`EffectSettings`・`PostEffectsPreset` の `banding`、「その他」の `renderScale` の次に登録。ビルド警告 0、テスト 305 件（+12）。下の「階調 Unit 3 の実機確認」を参照 |
 | 4 ディザのシェーダー | 別の担当 | 5f13c33 | 記録は別の担当が書く |
 | 5 ディザのエフェクト | 未着手 | | |
 | 6 文書とサンプル | 未着手 | | |
@@ -145,6 +145,22 @@
 - live 合格。監査を回し直すと、`bloom` の 32↔64 の差は 80 / 2,067,858 / 1,745,026 → 23 / 2,062,432 / 211（各セルは最大 / 差が 2 を超える画素 / 差が基準の最大を超える画素）。`bloom-nosep` も 80 / 2,067,937 / 1,740,784 → 24 / 2,062,521 / 239。基準の最大を超える画素は、描画ホストを素通しで通るだけの行（U1 で 318）と同じ程度。64bit の空の矩形は B の mean run 21.13・白の画素 0（直す前は 340・15,172）。見た目は 32bit と同じ（`u2\sheet-bloom.png`）。差あり画素の数は全画素に近いが、エフェクトなしの行（1,910,428）と同じく精度そのものの差
 - live の「直す前後の 32bit の一致」: 再起動とロードの後は場面そのものが変わる（エフェクトなしどうしで最大 137、差あり 612,519 画素。水と魚が動く）ので、起動をまたいだ比べはできない。代わりに同じ起動の中で、直した後の Auto と Off（直す前の Auto は 32bit の R11G11B10 を HDR に数えないので Off と同じ）を比べた: 分離あり 最大 2・差あり 0、分離なし 最大 4・差あり 5（場面の揺れと同じ画素）。64bit でも Auto と Off は最大 1・差あり 0。ほかのエフェクトのコードは変えていない（`CinematicBloom`・`FilmicBloom` のコントローラーは使わない引数を消しただけで、返す値は同じ）
 - `hdr = On` は今までどおり HDR（加算合成）: 32↔64 の差 38 / 1,415,130 / 83,959
+
+#### 階調 Unit 3 の実機確認（2026-12-05、DLL 5f9614f1…、基準の場面）
+
+画像はスクラッチの `u3\`（1〜8 の 7 と 8 の画像）と `u3\`（後始末の前の 1 回目）。
+
+- unit 合格。`BandingPlanTests` 9 件（enabled・highPrecision・dither の 8 通りと既定値）、`PresetXmlTests` に 3 件（`banding` の欄があること、要素が無い XML では無効・項目は既定、往復と既定のままなら書き出さない）。293 → 305 件
+- 1 合格。ON で `hdrColorBufferPrecision` が `_64Bits`（`supportsHDR` は true）
+- 2 合格。サンプルCRC の上で、空の矩形の B の mean run 48.18 → 20.18（0.42 倍。基準は 0.6 倍以下）、最大ジャンプ 1.067 → 0.305。G は 17.14 → 7.49。1 回目の起動でも 48.21 → 20.09
+- 3 合格。どの経路でも `_32Bits` へ戻る: エフェクト OFF、`pluginEnabled = false`（5 フレーム後と 65 フレーム後。true へ戻すと再び `_64Bits`）、プリセット「デフォルト」（`banding` も OFF になる）、`Plugin.OnDestroy` をリフレクションで呼んだ直後
+- 4 合格。先に `_64Bits` を書いておくと、ON → OFF の後も `_64Bits`
+- 5 合格。元が `_32Bits` で、所有中に外が `_32Bits` を書くと、次のフレームで `_64Bits` に書き直し、OFF で `_32Bits`。元が `_64Bits` のときも、所有中に外が `_32Bits` を書くと OFF で `_32Bits`（元の `_64Bits` ではなく外の値が残る）
+- 6 合格。所有中に `supportsHDR = false` で `_32Bits` へ戻り、true で再び `_64Bits`。URP アセットを別のインスタンスに替えたときと null のときは、既存の `OverrideTargetTests`（生きている古い対象は戻してから新しい対象へ書く・破棄済みの古い対象には書かない・対象が null のフレームは古い対象を戻す）で確かめてある
+- 7 一部不合格（揺れの画素だけ）。ON → 戻した後と ON の前の差: エフェクト OFF で最大 2・違う画素 2、`pluginEnabled = false` で最大 4・違う画素 8（2 を超えるのは 3）、プリセット「デフォルト」で最大 4・違う画素 14（2 を超えるのは 7）。違う画素はどれも水平線（y 505〜536）で、Unit 1 で見つけた 32bit の場面の揺れと同じ所。ON を挟まずに同じ条件で 2 回撮ると差 0 の組もある（サンプルCRC の ON の前どうし）。`OnDestroy` の後は描画ホストが外れるので、画像の比べは後始末を呼ぶ前の 3 経路だけで行い、その後ゲームを再起動した
+- 8 合格。サンプルCRC で ON にしても、ブルームの合成は Screen のまま。空の矩形の白の画素は 0 → 3、画面全体が少し明るくなる（64bit − 32bit の平均 R +2.19・G +6.64・B +11.99。Unit 1 のとおり R11G11B10 の丸めが無くなる分。構図や色の飽和は変わらない（`u3\sheet-on.png`））
+- UI 合格。「その他」の「レンダースケール」の次に「階調の段差を抑える」、ON で「精度を上げる (64bit)」のチェックボックスだけが出る（capture-1796408222707-4630e5）。「ディザ」は Unit 5 で出す
+- perf 合格。trunk（Unit 2 の DLL、別の起動）9.507 ms（9.360〜9.560 の 3 回、幅 0.119）。同じ起動で OFF と ON を交互に測った: OFF 10.014（幅 1.050）・9.727（幅 0.921）、ON 9.611（幅 0.206）・9.655（幅 0.831）。ON − OFF は −0.40・−0.07、ON − trunk は +0.10・+0.15 で、どれも 0.5 ms より小さく、幅より小さいので差なし。ProfilerRecorder の 300 フレームの平均では `GPU Frame Time` が OFF 2.385・2.391 → ON 2.765・2.801 ms（+0.38〜0.41）、`Main Thread` は 9.7〜10.7 ms。この場面はメインスレッドで決まっていて、64bit の色バッファの GPU の負荷（+0.4 ms）はフレーム時間に出ない。GPU で決まる環境では +0.4 ms 程度増える（推測。1920×1080 でしか測っていない）
 
 ### 間接光（画面空間 GI）
 
@@ -347,7 +363,7 @@ DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を
 
 ## エフェクト一覧
 
-参照元 `PostEffectManager.Init` の全登録 49 件と、CRC で足した `renderScale` の 50 件（登録順）。振り分けは `docs/roadmap.md` の規則と、計画 2 冒頭の「迷ったものの扱い」に従う。
+参照元 `PostEffectManager.Init` の全登録 49 件と、CRC で足した `renderScale`・`banding` の 51 件（登録順。`globalIllumination` はこの表に無い）。振り分けは `docs/roadmap.md` の規則と、計画 2 冒頭の「迷ったものの扱い」に従う。
 
 | ID | 表示名 | カテゴリ | 担当計画 | 状態 |
 |---|---|---|---|---|
@@ -394,6 +410,7 @@ DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を
 | `distanceFog` | 距離フォグ | Fog | 4 | 完了 |
 | `gameEffect` | ゲーム標準エフェクト無効化 | Other | 6 | 完了 |
 | `renderScale` | レンダースケール | Other | URP の機能を使った画質向上 | 完了 |
+| `banding` | 階調の段差を抑える | Other | 階調の段差を抑える | 精度の上書きまで（ディザは Unit 5） |
 | `motionBlur` | モーションブラー | Other | 2 | 完了 |
 | `antialiasing` | アンチエイリアス | Other | 2 | 完了 |
 | `filmicLetterBox` | レターボックス | Other | 2 | 完了 |
@@ -609,6 +626,9 @@ DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を
 - 2026-12-05 / 階調 Unit 1 / 64bit にするとエフェクトが無くても画面のほぼ全体が変わる（差あり 1,933,835 画素）ので、計画の「差あり画素の数」だけでは判定できない。`banding-metrics.py --audit` に「差が `none` の 32↔64 の最大を超える画素」を足し、大きい行は 32bit・64bit・差を並べた画像とコード（入力の形式で分岐する所・アルファを読む所）で判定した（`tools/precision-audit.md` の 7）
 - 2026-12-05 / 階調 Unit 1 / ゲームの UI は `ScreenSpaceOverlay` のルートの Canvas を無効にして隠した。UI の時計・操作の案内が画面に入ると、エフェクトの差と混ざる
 - 2026-12-05 / 階調 Unit 2 / `BloomEffect.UsesScreenBlend(RenderTexture)` は `source` を読まなくなったので、プロパティ `usesScreenBlend` にし、`SeparatedBloom` の抽象メソッドと 3 つのブルームのコントローラーからも `source` を消した。計画の触ってよいファイルは「少なくとも `BloomEffect.cs`」で、使われない引数を残すより呼び出し側ごと直す方を選んだ
+- 2026-12-05 / 階調 Unit 3 / 計画の live 5 の「所有中に外が `_32Bits` を書く」は、元の値も `_32Bits` だと「外の値が残る」と「元へ戻る」を見分けられないので、元が `_64Bits` の場合も足した
+- 2026-12-05 / 階調 Unit 3 / live 3 の「プラグインの後始末」は `Plugin.OnDestroy` をリフレクションで呼んだ。描画ホスト（`LegacyEffectHost`）も外れてそれ以降エフェクトが描かれなくなるので、7・8 と性能はゲームを再起動してから測り直した
+- 2026-12-05 / 階調 Unit 3 / 性能の trunk は Unit 2 の DLL の起動で測ったが、再起動とロードで場面の負荷が変わる（同じ OFF でも 9.5 と 9.7〜10.0）ので、ON の増分は同じ起動の OFF との差で判定した
 
 ## ユーザーの判断待ち
 

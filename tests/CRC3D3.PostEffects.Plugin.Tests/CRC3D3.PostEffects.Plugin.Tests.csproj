@@ -89,6 +89,7 @@
     <Compile Include="../../src/Effects/OverrideTarget.cs" Link="Linked/Effects/OverrideTarget.cs" />
     <Compile Include="../../src/Effects/AntialiasingPlan.cs" Link="Linked/Effects/AntialiasingPlan.cs" />
     <Compile Include="../../src/Effects/RenderScalePlan.cs" Link="Linked/Effects/RenderScalePlan.cs" />
+    <Compile Include="../../src/Effects/BandingPlan.cs" Link="Linked/Effects/BandingPlan.cs" />
     <Compile Include="../../src/Effects/WaterMaterialTagger.cs" Link="Linked/Effects/WaterMaterialTagger.cs" />
     <Compile Include="../../src/Effects/GameEffectSuppressor.cs" Link="Linked/Effects/GameEffectSuppressor.cs" />
     <Compile Include="../../src/Manager/SceneCaptureImporter.cs" Link="Linked/Manager/SceneCaptureImporter.cs" />
