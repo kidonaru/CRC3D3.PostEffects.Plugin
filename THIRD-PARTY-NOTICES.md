@@ -43,7 +43,7 @@ AntialiasingAsPostEffect・Blur）は、再配布してよいと書面で確か�
 | `posteffects` | COM3D25.PostEffects.Plugin のオリジナル。PostEffect・GTToneMap は COM3D2.MotionTimelineEditor.Plugin から移植。CasSharpen は AMD FidelityFX CAS（https://github.com/GPUOpen-Effects/FidelityFX-CAS 、MIT License、Copyright (c) 2017-2019 Advanced Micro Devices, Inc.）のアルゴリズムを参考に独自に記述（原典のコードは含まない） | MIT License |
 | `imageeffects` | Unity の旧 Standard Assets (Effects) のシェーダー。Copyright (c) Unity Technologies | ライセンスの記載は無い。移植元の COM3D25.PostEffects.Plugin と同じ形で同梱 |
 | `filmic` | 出典の記載が無い。中身は Cinematic Image Effects と Kino Streak に近い | ライセンスの記載は無い。移植元と同じ形で同梱 |
-| `crcposteffects` | 本プラグインのオリジナル（CRC 3D 3 の URP 向けに書いたキャラマスク・深度の写し・光の筋のライト視点の深度など。ソースは `unity/Assets/Shaders/`）。環境遮蔽の CORTAO の compute shader は、上記の CORTAO のヘッダーを含む | MIT License（本プラグインと同じ。CORTAO の部分は CORTAO の MIT License） |
+| `crcposteffects` | 本プラグインのオリジナル（CRC 3D 3 の URP 向けに書いたキャラマスク・深度の写し・光の筋のライト視点の深度など。ソースは `unity/Assets/Shaders/`）。環境遮蔽の CORTAO の compute shader は、上記の CORTAO のヘッダーを含む。間接光 (GI) のシェーダー（`ScreenSpaceGiUrp.shader`）は、Therrien・Levesque・Gilet "Screen Space Indirect Lighting with Visibility Bitmask"（https://arxiv.org/abs/2301.11376 ）の手法を論文の式から独自に記述したもので、第三者のコードは含まない | MIT License（本プラグインと同じ。CORTAO の部分は CORTAO の MIT License） |
 
 ## MIT License の本文
 
