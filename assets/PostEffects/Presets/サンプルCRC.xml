@@ -259,7 +259,7 @@
     <blend>0</blend>
     <excludeCharacters>true</excludeCharacters>
     <excludeWater>true</excludeWater>
-    <cortaoQuality>Medium</cortaoQuality>
+    <cortaoQuality>Ultra</cortaoQuality>
     <cortaoIntensity>1</cortaoIntensity>
     <cortaoRadius>0.5</cortaoRadius>
     <cortaoScreenRadius>0.2</cortaoScreenRadius>
@@ -286,4 +286,14 @@
     <maidFocus>false</maidFocus>
     <maidIndex>0</maidIndex>
   </depthOfField>
+  <globalIllumination>
+    <enabled>true</enabled>
+    <quality>Medium</quality>
+    <halfResolution>true</halfResolution>
+    <intensity>1</intensity>
+    <radius>5</radius>
+    <compositeMode>ReceiverTint</compositeMode>
+    <darkSuppression>1</darkSuppression>
+    <excludeCharacters>false</excludeCharacters>
+  </globalIllumination>
 </PostEffectsPreset>
