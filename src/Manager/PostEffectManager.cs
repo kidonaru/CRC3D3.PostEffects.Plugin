@@ -66,6 +66,7 @@ namespace CRC3D3.PostEffects.Plugin
             nameof(EffectSettings.isoline),
             nameof(EffectSettings.halftone),
             nameof(EffectSettings.kuwahara),
+            nameof(EffectSettings.globalIllumination),
             nameof(EffectSettings.obscurance),
             nameof(EffectSettings.globalFog),
             nameof(EffectSettings.stylisticFog),
@@ -147,6 +148,7 @@ namespace CRC3D3.PostEffects.Plugin
             Add(EffectCategory.Fog, nameof(EffectSettings.globalFog), new GlobalFogController());
             Add(EffectCategory.Fog, nameof(EffectSettings.stylisticFog), new StylisticFogController());
             Add(EffectCategory.Fog, nameof(EffectSettings.obscurance), new ObscuranceController());
+            Add(EffectCategory.Fog, nameof(EffectSettings.globalIllumination), new GlobalIlluminationController());
             Add(EffectCategory.Fog, nameof(EffectSettings.distanceFog), new DistanceFogController());
 
             Add(EffectCategory.Other, nameof(EffectSettings.gameEffect), new GameEffectController());

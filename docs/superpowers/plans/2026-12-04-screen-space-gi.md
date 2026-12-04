@@ -151,40 +151,40 @@ public class GlobalIlluminationSetting
 
 ## Unit 3: エフェクト・コントローラー・登録・UI
 
-- [ ] 依存: Unit 1・2
-- [ ] 作業前の基準値を測る（上の測り方）
-- [ ] `GlobalIlluminationEffect`: `MonoBehaviour`・`IDepthInputConsumer`（`DepthInput.DepthNormals`）。`[ImageEffectOpaque]` の `OnRenderImage` で Architecture の 1〜5 を `Graphics.Blit` でつなぐ。一時 RT は `try` / `finally` で必ず返す。`OnDisable` で材質を破棄する
-- [ ] `GlobalIlluminationController`: `EffectControllerBase<GlobalIlluminationEffect, GlobalIlluminationSetting>`。`ApplySetting`・`Capture`・`RestoreSetting` の 3 か所すべてに全項目を書く
-- [ ] UI（「間接光 (GI)」）: 品質（コンボ）・半解像度・強度・半径・合成（コンボ: 受け側の色味 / 加算）・暗い面を抑える（スライダー 0〜1）
-- [ ] `PostEffectManager`: `Init` の `EffectCategory.Fog` の `obscurance` の次に登録する（UI の並び）。`ComponentOrder` は `obscurance` の直前に入れる（描画は GI が先）
-- [ ] 見える結果: エフェクトの「フォグ・遮蔽」に「間接光 (GI)」が出て、ON にすると家具の付け根や日陰の面に照り返しが乗る
-- [ ] 検証（unit）: テストが通る。ビルド警告 0
-- [ ] 検証（live）: 下の 3-a〜3-l
-- [ ] 検証（perf）: 上の測り方と不合格の線
-- [ ] `docs/progress.md` を更新してコミット
+- [x] 依存: Unit 1・2
+- [x] 作業前の基準値を測る（上の測り方）
+- [x] `GlobalIlluminationEffect`: `MonoBehaviour`・`IDepthInputConsumer`（`DepthInput.DepthNormals`）。`[ImageEffectOpaque]` の `OnRenderImage` で Architecture の 1〜5 を `Graphics.Blit` でつなぐ。一時 RT は `try` / `finally` で必ず返す。`OnDisable` で材質を破棄する
+- [x] `GlobalIlluminationController`: `EffectControllerBase<GlobalIlluminationEffect, GlobalIlluminationSetting>`。`ApplySetting`・`Capture`・`RestoreSetting` の 3 か所すべてに全項目を書く
+- [x] UI（「間接光 (GI)」）: 品質（コンボ）・半解像度・強度・半径・合成（コンボ: 受け側の色味 / 加算）・暗い面を抑える（スライダー 0〜1）
+- [x] `PostEffectManager`: `Init` の `EffectCategory.Fog` の `obscurance` の次に登録する（UI の並び）。`ComponentOrder` は `obscurance` の直前に入れる（描画は GI が先）
+- [x] 見える結果: エフェクトの「フォグ・遮蔽」に「間接光 (GI)」が出て、ON にすると家具の付け根や日陰の面に照り返しが乗る
+- [x] 検証（unit）: テストが通る。ビルド警告 0
+- [x] 検証（live）: 下の 3-a〜3-l
+- [x] （GI OFF は基準の幅を速い側へ超えた。場面の差とみなした。`docs/progress.md` の裁定）検証（perf）: 上の測り方と不合格の線
+- [x] `docs/progress.md` を更新してコミット
 
 **実機確認（合格の条件）**
 
-- [ ] 3-a 見た目: 同じ視点の OFF と ON（既定値）を撮る。奥の壁と床の角と木の台で、ON が OFF より明るい（差が 3/255 以上。試作は +9）。開けた床の中央は差が 1/255 以下。照り返しの帯が家具の輪郭に沿い、上下・左右の反転やずれが無い。設定タブの「法線の作り方」の 2 通りの両方で通る
-- [ ] 3-b 収集の式: `debugUniformSender` と `debugShowIndirect` を立て、全解像度・Medium で間接光の値を読む。開けた床の中央が 0.02 以下、奥の壁と床の角とソファの足元の床が 0.04〜0.25（試作は 0.077・0.097）、画面の最大が 1 未満（試作は 0.461）、空が 0。Low・High でも開けた床が 0.02 以下
-- [ ] 3-c 暗い面: 「暗い面を抑える」を 1 と 0 で撮る。黒いソファの正面は、1 のとき OFF との差が 2/255 以下で、0 のときより小さい。天井は 1 でも差が 2/255 以上残る（試作はソファ +1 / +5、天井 +3）
-- [ ] 3-d 強度 0 の画面が、GI OFF と画素単位で一致する（差の最大が 0）
-- [ ] 3-e 色移りと合成: 木の台（橙）のそばの床か壁で、`debugShowIndirect` の値が R > G > B の順になる（送り側の色が乗る）。その木の台を `forceRenderingOff` で消すと、同じ矩形の値が下がり、R と B の差が縮む。合成を「受け側の色味」と「加算」で撮り、色のある受け側（木の台）の矩形で 2 枚の RGB が一致しない（切り替えが効いている）。どちらも真っ白・真っ黒にならない
-- [ ] 3-f 品質 3 通り × 半解像度の ON / OFF の 6 通りで、例外・エラーログが出ない（`tail_log`）。半解像度の輪郭の段が 2 px を超えない
-- [ ] 3-g プリセットに保存して読み直すと、全項目の値が残る
-- [ ] 3-h 画面の大きさを 1280×720 に変えて戻す。レンダースケール 0.5 と 1.5 にする。どれも照り返しの位置がずれず、例外が出ない
-- [ ] 3-i 併用と動き
+- [x] 3-a 見た目: 同じ視点の OFF と ON（既定値）を撮る。奥の壁と床の角と木の台で、ON が OFF より明るい（差が 3/255 以上。試作は +9）。開けた床の中央は差が 1/255 以下。照り返しの帯が家具の輪郭に沿い、上下・左右の反転やずれが無い。設定タブの「法線の作り方」の 2 通りの両方で通る
+- [x] 3-b 収集の式: `debugUniformSender` と `debugShowIndirect` を立て、全解像度・Medium で間接光の値を読む。開けた床の中央が 0.02 以下、奥の壁と床の角とソファの足元の床が 0.04〜0.25（試作は 0.077・0.097）、画面の最大が 1 未満（試作は 0.461）、空が 0。Low・High でも開けた床が 0.02 以下
+- [x] 3-c 暗い面: 「暗い面を抑える」を 1 と 0 で撮る。黒いソファの正面は、1 のとき OFF との差が 2/255 以下で、0 のときより小さい。天井は 1 でも差が 2/255 以上残る（試作はソファ +1 / +5、天井 +3）
+- [x] 3-d 強度 0 の画面が、GI OFF と画素単位で一致する（差の最大が 0）
+- [x] 3-e 色移りと合成: 木の台（橙）のそばの床か壁で、`debugShowIndirect` の値が R > G > B の順になる（送り側の色が乗る）。その木の台を `forceRenderingOff` で消すと、同じ矩形の値が下がり、R と B の差が縮む。合成を「受け側の色味」と「加算」で撮り、色のある受け側（木の台）の矩形で 2 枚の RGB が一致しない（切り替えが効いている）。どちらも真っ白・真っ黒にならない
+- [x] 3-f 品質 3 通り × 半解像度の ON / OFF の 6 通りで、例外・エラーログが出ない（`tail_log`）。半解像度の輪郭の段が 2 px を超えない
+- [x] 3-g プリセットに保存して読み直すと、全項目の値が残る
+- [x] 3-h 画面の大きさを 1280×720 に変えて戻す。レンダースケール 0.5 と 1.5 にする。どれも照り返しの位置がずれず、例外が出ない
+- [x] 3-i 併用と動き
   - 環境遮蔽（CORTAO）と併用する。不透明の段のコンポーネントの並び（`_opaquePass.components`）が GI → 環境遮蔽の順。ソファの足元の床は、環境遮蔽 ON のほうが OFF より暗いまま
   - `timeScale` を 0 にしてカメラを止めた 2 フレームが画素単位で一致する（ノイズがフレームで変わらない）
   - `timeScale` を 1 に戻し、カメラを動かしながら 5 枚、動いているキャラが映る視点で 5 枚を続けて撮る。粒のちらつきや、キャラの輪郭の明るい縁が見えない。アンチエイリアスの手法 SMAA・TAA でも同じ
-- [ ] 3-j 後始末と失敗の経路
+- [x] （`ARGBHalf`・`ARGBFloat` 非対応の経路は未確認）3-j 後始末と失敗の経路
   - GI を OFF にすると、他のエフェクトが全部 OFF のとき描画パスが積まれない（`ScriptableRenderer.m_ActiveRenderPassQueue` をリフレクションで読む）。画面が最初の OFF と画素単位で一致する
   - GI の ON / OFF を 20 回くり返した前後で、`Resources.FindObjectsOfTypeAll<RenderTexture>()` の数が増えない
   - eval でコンポーネントの `shader` を null にすると、画面が OFF と同じになり、例外が出ない。カメラの `orthographic` を true にすると素通しになり、ログが 1 回だけ出る。どちらも戻すと GI が戻る
   - 別の場面へ移ってメインカメラが替わった後も GI が効く（スロットのロードで確かめる）
   - `ARGBHalf`・`ARGBFloat` が非対応の環境は起こせないので、「未確認」と書く
-- [ ] 3-k 鏡が画面に映る場面へ行けるなら、鏡が映っていても GI が効き、例外が出ない。行けなければ「未確認」と `docs/progress.md` に書く
-- [ ] 3-l 屋外の日なたと日陰の境（遊園地の回転木馬の下など）と、暗い場面（夜）へ行けるなら、OFF・ON（既定値）・「暗い面を抑える」0 の 3 枚ずつを撮る。合否は付けない（ユーザーが既定値を決める材料）。行けなかった場面は「未確認」と書く
+- [x] 3-k 鏡が画面に映る場面へ行けるなら、鏡が映っていても GI が効き、例外が出ない。行けなければ「未確認」と `docs/progress.md` に書く
+- [x] （記録のみ。合否なし）3-l 屋外の日なたと日陰の境（遊園地の回転木馬の下など）と、暗い場面（夜）へ行けるなら、OFF・ON（既定値）・「暗い面を抑える」0 の 3 枚ずつを撮る。合否は付けない（ユーザーが既定値を決める材料）。行けなかった場面は「未確認」と書く
 
 ## Unit 4: キャラに適用しない
 
