@@ -210,7 +210,7 @@ public class GlobalIlluminationSetting
 - [x] `docs/crc-porting-notes.md` に、試作と実機確認で分かった事実を書く（`RGB111110Float` への書き戻しの丸め、`_MainTex` の結び付け、射影の向き）
 - [x] `D:\CRC 3D 3\work\CRC3D3.Docs\docs\plugins\post-effects.md` の「フォグ・遮蔽」の行と設定の説明に足し、そのリポジトリでコミットする
 - [x] `docs/progress.md` を更新してコミット
-- [ ] 検証: `docs-review` スキルを通す。unit・live・perf は n/a（文書だけ）
+- [x] 検証: `docs-review` スキルを通す。unit・live・perf は n/a（文書だけ）
 
 ## やらないこと
 
