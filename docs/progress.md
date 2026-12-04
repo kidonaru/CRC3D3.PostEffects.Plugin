@@ -5,8 +5,8 @@
 
 ## 現在地
 
-- 進行中の計画: 階調の段差を抑える（`docs/superpowers/plans/2026-12-05-banding-dither.md`）。Unit 1〜5 完了（Unit 5 の live 2・7 の一部は不合格で、原因はゲームのブルーム。判断待ち）。間接光（画面空間 GI）（`docs/superpowers/plans/2026-12-04-screen-space-gi.md`）は Unit 1〜5 完了（Unit 5 の `docs-review` は依頼元が通す）。URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）は Unit 1〜4 完了で、判断待ちの項目が残る
-- 次にやること: 間接光の Unit 5 の `docs-review`（依頼元）。リリース（バージョン上げ・変更履歴・公開）はユーザーの指示を待つ。ドキュメントサイト（`CRC3D3.Docs`）の間接光の説明はコミット済みで push していないので、リリースに合わせて push する。URP の画質向上の判断待ちの項目もユーザーに決めてもらう
+- 進行中の計画: 階調の段差を抑える（`docs/superpowers/plans/2026-12-05-banding-dither.md`）。Unit 1〜6 完了（Unit 5 の live 2・7 の一部は不合格で、原因はゲームのブルーム。サンプルCRC で ON にするかと合わせて判断待ち）。間接光（画面空間 GI）（`docs/superpowers/plans/2026-12-04-screen-space-gi.md`）は Unit 1〜5 完了（Unit 5 の `docs-review` は依頼元が通す）。URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）は Unit 1〜4 完了で、判断待ちの項目が残る
+- 次にやること: 間接光の Unit 5 の `docs-review`（依頼元）。リリース（バージョン上げ・変更履歴・公開）はユーザーの指示を待つ。ドキュメントサイト（`CRC3D3.Docs`）の間接光の説明はコミット済みで push していないので、リリースに合わせて push する。URP の画質向上の判断待ちの項目もユーザーに決めてもらう。階調の段差を抑えるの判断待ち 2 件（ゲームのブルームで残る段、サンプルCRC で ON にするか）を決めてもらう。ドキュメントサイトの階調の説明はまだ書いていない（`CRC3D3.Docs` はこの計画の範囲外）
 - テスト件数: 307
 - 最後に実機確認が通った時点: 2026-12-05 階調の段差を抑える Unit 5（スロット 2 の砂浜）
 
@@ -21,7 +21,7 @@
 | 5 キャラマスク系 | `docs/superpowers/plans/2026-11-29-plan5-character-mask.md` | 済 | 完了（メイドでの確認と、光の筋が出ない配置の件は判断待ち） |
 | 6 内蔵エフェクト・取り込み・仕上げ | `docs/superpowers/plans/2026-11-29-plan6-game-effects-and-finish.md` | 済 | 完了（Alt+P・GUI と Config の自動保存の手での確認、フォトモードとの併用、サンプルの見比べは判断待ち） |
 | URP の機能を使った画質向上 | `docs/superpowers/plans/2026-12-03-urp-native-quality.md` | 済 | 完了（判断待ちの項目が残る） |
-| 階調の段差を抑える（64bit とディザ） | `docs/superpowers/plans/2026-12-05-banding-dither.md` | 済 | 進行中（Unit 1〜5 完了） |
+| 階調の段差を抑える（64bit とディザ） | `docs/superpowers/plans/2026-12-05-banding-dither.md` | 済 | 完了（判断待ちの項目が残る） |
 | 間接光（画面空間 GI） | `docs/superpowers/plans/2026-12-04-screen-space-gi.md` | 済 | 完了（Unit 5 の `docs-review` は依頼元が通す。リリースは指示待ち。試作は捨て前提でスクラッチにあり、リポジトリには無い） |
 
 ## 進行中の計画の Task
@@ -36,8 +36,8 @@
 | 2 64bit で変わるエフェクトの修正 | 完了 | 56bdd04 | ブルームの Auto を常に LDR にし、使わなくなった `UsesScreenBlend` の `source` を消した。ビルド警告 0、テスト 293 件。下の「階調 Unit 2 の実機確認」を参照 |
 | 3 精度の上書き | 完了 | 601a94b | `BandingSetting`・`BandingPlan`・`BandingController`、`EffectSettings`・`PostEffectsPreset` の `banding`、「その他」の `renderScale` の次に登録。ビルド警告 0、テスト 305 件（+12）。下の「階調 Unit 3 の実機確認」を参照 |
 | 4 ディザのシェーダー | 完了 | 5f13c33 | `unity/Assets/Shaders/DitherUrp.shader`。契約は下の「ディザのシェーダーの契約」。live は Unit 5 の担当が回した（下の「階調 Unit 4 の実機確認」） |
-| 5 ディザのエフェクト | 完了（live 2・7 の一部は不合格。理由は下） | （このコミット） | `DitherEffect`・`IFinalEffect`、`EffectChainPlanner` が `IFinalEffect` を末尾へ回す、`BandingController` を `EffectControllerBase<DitherEffect, BandingSetting>` にした。ビルド警告 0、テスト 307 件（+2）。下の「階調 Unit 5 の実機確認」を参照 |
-| 6 文書とサンプル | 未着手 | | |
+| 5 ディザのエフェクト | 完了（live 2・7 の一部は不合格。理由は下） | 2b38609 | `DitherEffect`・`IFinalEffect`、`EffectChainPlanner` が `IFinalEffect` を末尾へ回す、`BandingController` を `EffectControllerBase<DitherEffect, BandingSetting>` にした。ビルド警告 0、テスト 307 件（+2）。下の「階調 Unit 5 の実機確認」を参照 |
+| 6 文書とサンプル | 完了（サンプルのプリセットは判断待ち） | （このコミット） | README の「階調の段差を抑える」、`docs/crc-porting-notes.md` の「色バッファの形式と階調の段差」、`THIRD-PARTY-NOTICES.md` に lowbias32 の出典。docs-review（整合性 🟡・可読性 🟡）の指摘を取り込んだ。サンプルCRC は変えていない |
 
 #### 基準の場面（Unit 1 で決めた。以降の Unit も同じ）
 
@@ -673,6 +673,7 @@ DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を
 - 2026-12-05 / 階調 Unit 5 / live 6 の「シェーダーをわざと null にして故障させる」は、シェーダーが null のとき `DitherEffect` が素通しにする（計画の U5 の作るもの 4 つ目）ので故障にならない。故障は `LegacyEffectHost.MarkFaulted` を eval で呼んで作り、null は素通しの確認に使った
 - 2026-12-05 / 階調 Unit 5 / 「ディザ」だけ OFF のとき（階調は ON のまま）は、コンポーネントの扱いを `EffectControllerBase` の `Restore`（無効化と故障の記録の消去）に任せた。故障の後に「ディザ」を OFF → ON しても描画を再試行する。精度の上書きは「ディザ」と関係なく続ける
 - 2026-12-05 / 階調 Unit 5 / ディザを最後の Blit の後へ移す案は採らない。最後の Blit の後は画面が 8bit に丸めた後で、URP のカメラの `dithering`（拡大の後に掛かる唯一の手段）は 0.75 倍 FSR でこのディザより悪かった（progress の Unit 5 の 7）
+- 2026-12-05 / 階調 Unit 6 / docs-review の指摘のうち、README と移植メモに小見出しを足す案（可読性 LOW 2 件）は採らなかった。節が短く、周りの節（間接光 (GI)）も README では小見出しを使っていない。ほかの 8 件（ブルームの Auto の合成は「ブレンド」のとおり、プラグインのブルームの 8bit、URP アセットの値と ON/OFF の保存の区別、表のセル・負荷・移植メモの原因の分割、ライセンスのセルの入れ子）は取り込んだ。THIRD-PARTY-NOTICES に lowbias32 を足したのは、Unlicense は表示を求めないが、表の「本プラグインのオリジナル」と食い違わないようにするため
 
 ## ユーザーの判断待ち
 
