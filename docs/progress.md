@@ -34,7 +34,7 @@
 |---|---|---|---|
 | 1 計測の道具と 64bit の影響の洗い出し | 完了 | a867186 | `tools/banding-metrics.py`・`tools/precision-audit.md`。下の「階調 Unit 1 の実機確認」を参照。直すのはブルームだけ |
 | 2 64bit で変わるエフェクトの修正 | 完了 | 56bdd04 | ブルームの Auto を常に LDR にし、使わなくなった `UsesScreenBlend` の `source` を消した。ビルド警告 0、テスト 293 件。下の「階調 Unit 2 の実機確認」を参照 |
-| 3 精度の上書き | 完了 | Unit 3 のコミット | `BandingSetting`・`BandingPlan`・`BandingController`、`EffectSettings`・`PostEffectsPreset` の `banding`、「その他」の `renderScale` の次に登録。ビルド警告 0、テスト 305 件（+12）。下の「階調 Unit 3 の実機確認」を参照 |
+| 3 精度の上書き | 完了 | 601a94b | `BandingSetting`・`BandingPlan`・`BandingController`、`EffectSettings`・`PostEffectsPreset` の `banding`、「その他」の `renderScale` の次に登録。ビルド警告 0、テスト 305 件（+12）。下の「階調 Unit 3 の実機確認」を参照 |
 | 4 ディザのシェーダー | 別の担当 | 5f13c33 | 記録は別の担当が書く |
 | 5 ディザのエフェクト | 未着手 | | |
 | 6 文書とサンプル | 未着手 | | |
