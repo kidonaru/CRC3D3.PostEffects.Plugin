@@ -1,7 +1,6 @@
 // 画面に映っている面からの照り返し（間接光）を足す。
 // 手法は Therrien・Levesque・Gilet "Screen Space Indirect Lighting with Visibility Bitmask"（arXiv 2301.11376）の
 // 水平線スライス + 可視性ビットマスクで、式は論文から自前で書いた。
-// パスの番号: 0 色の前処理、1 法線と距離、2 収集、3 横のぼかし、4 縦のぼかし、5 合成
 Shader "Hidden/CRC3D3/ScreenSpaceGi"
 {
     Properties
@@ -55,6 +54,11 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
     static const float Thickness = 0.5;
     static const float MaxScreenRadius = 0.4;
     static const int BlurRadius = 4;
+    static const float BlurSigmaScale = 0.6;
+    static const float BlurSigmaOffset = 0.5;
+    static const float BlurDepthRelativeTolerance = 0.02;
+    static const float BlurDepthAbsoluteTolerance = 0.01;
+    static const float BlurNormalExponent = 16.0;
     static const float TintMax = 2.0;
     static const float DarkReference = 0.2;
     static const float Gamma = 2.2;
@@ -186,13 +190,18 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
                     float4 snd = LoadNormalDepth(suv);
                     float3 dF = ViewPos(suv, snd.w) - P;
                     float3 dB = dF - V * Thickness;
-                    float2 fb = sd * acos(clamp(float2(dot(normalize(dF), V), dot(normalize(dB), V)), -1.0, 1.0));
-                    float2 cl = clamp(fb, n - UNITY_HALF_PI, n + UNITY_HALF_PI);
-                    fb = saturate((float2(CumCos(cl.x, n), CumCos(cl.y, n)) - cLo) / max(cHi - cLo, 1e-4));
-                    float2 mm = float2(min(fb.x, fb.y), max(fb.x, fb.y));
+                    float2 frontBackAngles = sd * acos(clamp(float2(dot(normalize(dF), V), dot(normalize(dB), V)), -1.0, 1.0));
+                    float2 cl = clamp(frontBackAngles, n - UNITY_HALF_PI, n + UNITY_HALF_PI);
+                    float2 sectorRange = saturate((float2(CumCos(cl.x, n), CumCos(cl.y, n)) - cLo) / max(cHi - cLo, 1e-4));
+                    float2 mm = float2(min(sectorRange.x, sectorRange.y), max(sectorRange.x, sectorRange.y));
                     uint startBit = min((uint)(mm.x * SectorCount), 31u);
                     uint cnt = (uint)max(0.0, ceil((mm.y - mm.x) * SectorCount));
-                    uint mask = cnt > 0u ? (cnt >= 32u ? 0xFFFFFFFFu : ((1u << cnt) - 1u)) << startBit : 0u;
+                    uint mask = 0u;
+                    if (cnt > 0u)
+                    {
+                        mask = cnt >= 32u ? 0xFFFFFFFFu : ((1u << cnt) - 1u);
+                    }
+                    mask <<= startBit;
                     uint newBits = mask & ~occ;
                     if (newBits != 0u && snd.w < SkyThreshold)
                     {
@@ -219,7 +228,7 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
         }
         float2 dirTexel = _MainTex_TexelSize.xy * direction;
         float3 cn = LoadNormalDepth(uv).xyz;
-        float sigma = BlurRadius * 0.6 + 0.5;
+        float sigma = BlurRadius * BlurSigmaScale + BlurSigmaOffset;
         float3 sum = c.rgb;
         float wsum = 1.0;
 
@@ -234,8 +243,8 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
             float4 sm = _MainTex.SampleLevel(sampler_PointClamp, suv, 0);
             float3 sn = LoadNormalDepth(suv).xyz;
             float w = exp(-(float)(k * k) / (2.0 * sigma * sigma))
-                    * exp(-abs(sm.a - c.a) / (c.a * 0.02 + 0.01))
-                    * pow(saturate(dot(cn, sn)), 16.0);
+                    * exp(-abs(sm.a - c.a) / (c.a * BlurDepthRelativeTolerance + BlurDepthAbsoluteTolerance))
+                    * pow(saturate(dot(cn, sn)), BlurNormalExponent);
             sum += sm.rgb * w;
             wsum += w;
         }
@@ -290,6 +299,7 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
         gi *= _Intensity;
         gi *= lerp(1.0, saturate(max(c.r, max(c.g, c.b)) / DarkReference), _DarkSuppression);
         float3 tint = _ReceiverTint > 0.5 ? min(c / max(dot(c, LumaWeights), 1e-3), TintMax) : 1.0;
+        // ガンマ変換の往復結果をそのまま返す案は採らない。RGB111110Float への書き戻しの丸めで、強度 0 でも入力より暗くなる
         float3 result = max(pow(c + gi * tint, 1.0 / Gamma), src.rgb);
         return float4(result, src.a);
     }
