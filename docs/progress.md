@@ -21,6 +21,7 @@
 | 5 キャラマスク系 | `docs/superpowers/plans/2026-11-29-plan5-character-mask.md` | 済 | 完了（メイドでの確認と、光の筋が出ない配置の件は判断待ち） |
 | 6 内蔵エフェクト・取り込み・仕上げ | `docs/superpowers/plans/2026-11-29-plan6-game-effects-and-finish.md` | 済 | 完了（Alt+P・GUI と Config の自動保存の手での確認、フォトモードとの併用、サンプルの見比べは判断待ち） |
 | URP の機能を使った画質向上 | `docs/superpowers/plans/2026-12-03-urp-native-quality.md` | 済 | 完了（判断待ちの項目が残る） |
+| 間接光（画面空間 GI） | `docs/superpowers/plans/2026-12-04-screen-space-gi.md` | 済 | 未着手（ユーザーが 2026-12-04 に実装へ進めてよいと答えた。試作は捨て前提でスクラッチにあり、リポジトリには無い） |
 
 ## 進行中の計画の Task
 
