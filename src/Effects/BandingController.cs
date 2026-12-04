@@ -29,6 +29,9 @@ namespace CRC3D3.PostEffects.Plugin
 
         private readonly OverrideTarget<UniversalRenderPipelineAsset>.Item<HDRColorBufferPrecision> _precision;
 
+        /// <summary>ディザのシェーダーをこの有効期間に取りに行ったか。Restore で戻し、再び有効にしたときに取り直す</summary>
+        private bool _shaderRequested;
+
         public BandingController()
         {
             _precision = _target.Add(a => a.hdrColorBufferPrecision, (a, v) => a.hdrColorBufferPrecision = v);
@@ -45,14 +48,20 @@ namespace CRC3D3.PostEffects.Plugin
             }
             else
             {
-                base.Restore();
+                RestoreDither();
             }
         }
 
         public override void Restore()
         {
-            base.Restore();
+            RestoreDither();
             _target.ReleaseAll();
+        }
+
+        private void RestoreDither()
+        {
+            base.Restore();
+            _shaderRequested = false;
         }
 
         private void ApplyPrecision(bool owns)
@@ -75,8 +84,10 @@ namespace CRC3D3.PostEffects.Plugin
 
         protected override void ApplySetting(DitherEffect component)
         {
-            if (component.shader == null)
+            // shader が null の間は毎回取りに行く形は採らない。取得に失敗すると毎フレーム辞書のキーの文字列を作り、割り当てが続く
+            if (component.shader == null && !_shaderRequested)
             {
+                _shaderRequested = true;
                 component.shader = EffectShaders.GetShader(EffectShaders.CrcPostEffects, "DitherUrp");
             }
         }

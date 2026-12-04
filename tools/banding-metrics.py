@@ -4,10 +4,10 @@
     python tools/banding-metrics.py <png> [--rect x,y,w,h]
         矩形の中の G・B の mean run と最大ジャンプを 1 行で出す
     python tools/banding-metrics.py <png-a> <png-b> [--rect x,y,w,h]
-        2 枚それぞれの上の 1 行に加えて、画素の差の最大値・差あり画素の数・黒と白の画素の数の差を出す
+        2 枚それぞれの上の 1 行に加えて、最大差・DIFF_THRESHOLD 超過画素数・黒白画素数の変化を出す
     python tools/banding-metrics.py --audit <dir> [--baseline none]
         tools/precision-audit.md の手順で撮った画像を、行ごとの揺れと 32bit↔64bit の差の表 (Markdown) にする。
-        各セルは「画素の差の最大値 / 差あり画素の数」
+        比較セルは「最大差 / DIFF_THRESHOLD 超過画素数 / 基準行の最大差を超える画素数」
 
 指標の定義は docs/superpowers/plans/2026-12-05-banding-dither.md の Global Constraints に固定してある。
 値はすべて 0〜255 の 8bit 値で扱う。--rect を省くと画像全体を矩形にする。
@@ -76,7 +76,10 @@ def banding_line(path, image, rect):
 
 
 def pixel_diff(a, b):
-    """画素ごとの R・G・B の差の絶対値の最大。"""
+    """画素ごとの R・G・B の差の絶対値の最大。2 枚の大きさが違えば終了する。"""
+    # NumPy のブロードキャストに任せる案は採らない。大きさの違う 2 枚でもエラーにならず、別の領域の差が出る
+    if a.shape != b.shape:
+        raise SystemExit(f"2 枚の大きさが違います: {a.shape[1::-1]} と {b.shape[1::-1]}")
     return np.max(np.abs(a - b), axis=2)
 
 
@@ -102,7 +105,7 @@ AUDIT_NAME = re.compile(r"^(?P<row>.+)_(?P<bits>32|64)_(?P<shot>\d+)\.png$")
 
 
 def diff_stats(diff, over):
-    """画素の差の配列から (最大値, 差あり画素の数, 差が over を超える画素の数) を返す。"""
+    """(最大差, DIFF_THRESHOLD 超過画素数, over 超過画素数) を返す。"""
     return int(diff.max()), int(np.count_nonzero(diff > DIFF_THRESHOLD)), int(np.count_nonzero(diff > over))
 
 
@@ -117,11 +120,9 @@ def variation(images, over):
 
 
 def audit(directory, baseline):
-    """precision-audit.md の手順で撮った <行>_<32|64>_<番号>.png を、行ごとに 1 行の表にする。
+    """<行>_<32|64>_<番号>.png を行ごとの監査表にする。
 
-    色バッファの精度を上げるだけで、エフェクトを掛けなくても画面のほぼ全体が変わる (基準の行の 32↔64 の差)。
-    そのため各セルには「最大値 / 差あり画素の数 / 基準の行の 32↔64 の差の最大値を超える画素の数」を出し、
-    精度そのものの差より大きく変わる行を見分ける手掛かりにする。
+    比較セルは最大差・DIFF_THRESHOLD 超過画素数・基準行の 32↔64 の最大差を超える画素数。
     """
     shots = {}
     for path in sorted(Path(directory).glob("*.png"), key=lambda p: p.stat().st_mtime):
@@ -129,8 +130,8 @@ def audit(directory, baseline):
         if match:
             row = shots.setdefault(match["row"], {"32": {}, "64": {}})
             row[match["bits"]][int(match["shot"])] = path
-    if baseline not in shots:
-        raise SystemExit(f"基準の行 {baseline} の画像がありません: {directory}")
+    if baseline not in shots or not shots[baseline]["32"] or not shots[baseline]["64"]:
+        raise SystemExit(f"基準の行 {baseline} の 32bit と 64bit の画像が揃っていません: {directory}")
 
     def first(row, bits):
         return load_rgb(shots[row][bits][min(shots[row][bits])])
