@@ -86,6 +86,8 @@ namespace CRC3D3.PostEffects.Plugin
             }
         }
 
+        // ポスト処理後の段で掛けることは採らない。深度に入らない半透明 (プレイヤーの透けた影など) の上へ奥の距離のフォグが重なる
+        [ImageEffectOpaque]
         private void OnRenderImage(RenderTexture source, RenderTexture destination)
         {
             if (shader == null || !shader.isSupported)
