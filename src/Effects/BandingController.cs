@@ -5,13 +5,18 @@ namespace CRC3D3.PostEffects.Plugin
 {
     /// <summary>
     /// 空のグラデーションに出る階調の段差を抑える疑似エフェクト。今の URP アセットの hdrColorBufferPrecision を
-    /// 64bit にし、所有しなくなったら元へ戻す。HDR を使わない URP アセットでは色バッファが 8bit になり効かないので所有しない
+    /// 64bit にし、所有しなくなったら元へ戻す。HDR を使わない URP アセットでは色バッファが 8bit になり効かないので所有しない。
+    /// ディザを選んだときだけ DitherEffect を有効にし、ポスト処理後の段の最後で掛ける
     /// </summary>
-    public class BandingController : EffectControllerBase
+    public class BandingController : EffectControllerBase<DitherEffect, BandingSetting>
     {
         public override string effectName => "階調の段差を抑える";
 
-        private BandingSetting setting => settings.banding;
+        protected override BandingSetting setting
+        {
+            get => settings.banding;
+            set => settings.banding = value;
+        }
 
         public override bool effectEnabled
         {
@@ -31,13 +36,34 @@ namespace CRC3D3.PostEffects.Plugin
 
         public override void Apply()
         {
+            var plan = BandingPlan.From(setting, true);
+            ApplyPrecision(plan.ownsPrecision);
+
+            if (plan.dither)
+            {
+                base.Apply();
+            }
+            else
+            {
+                base.Restore();
+            }
+        }
+
+        public override void Restore()
+        {
+            base.Restore();
+            _target.ReleaseAll();
+        }
+
+        private void ApplyPrecision(bool owns)
+        {
             var asset = UniversalRenderPipeline.asset;
             if (!_target.Use(asset))
             {
                 return;
             }
 
-            if (BandingPlan.From(setting, true).ownsPrecision && asset.supportsHDR)
+            if (owns && asset.supportsHDR)
             {
                 _precision.Apply(HDRColorBufferPrecision._64Bits);
             }
@@ -47,16 +73,22 @@ namespace CRC3D3.PostEffects.Plugin
             }
         }
 
-        public override void Restore()
+        protected override void ApplySetting(DitherEffect component)
         {
-            _target.ReleaseAll();
+            if (component.shader == null)
+            {
+                component.shader = EffectShaders.GetShader(EffectShaders.CrcPostEffects, "DitherUrp");
+            }
         }
 
-        public override void ResetSetting()
+        protected override void Capture(DitherEffect component)
         {
-            var enabled = effectEnabled;
-            settings.banding = new BandingSetting { enabled = enabled };
-            SetDirty();
+            _capturedEnabled = component.enabled;
+        }
+
+        protected override void RestoreSetting(DitherEffect component)
+        {
+            component.enabled = _capturedEnabled;
         }
 
         public override void DrawContent(GUIView view)
@@ -64,6 +96,11 @@ namespace CRC3D3.PostEffects.Plugin
             view.DrawToggle("精度を上げる (64bit)", setting.highPrecision, 250, 20, value =>
             {
                 setting.highPrecision = value;
+                SetDirty();
+            });
+            view.DrawToggle("ディザ", setting.dither, 250, 20, value =>
+            {
+                setting.dither = value;
                 SetDirty();
             });
         }
