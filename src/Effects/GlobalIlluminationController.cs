@@ -118,6 +118,8 @@ namespace CRC3D3.PostEffects.Plugin
             DrawSlider(view, "暗い面を抑える",
                 GlobalIlluminationParameters.MinDarkSuppression, GlobalIlluminationParameters.MaxDarkSuppression,
                 GlobalIlluminationParameters.DefaultDarkSuppression, setting.darkSuppression, v => setting.darkSuppression = v);
+
+            DrawExcludeCharactersToggle(view, setting.excludeCharacters, value => setting.excludeCharacters = value);
         }
     }
 }

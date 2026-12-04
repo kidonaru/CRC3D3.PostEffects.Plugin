@@ -188,19 +188,19 @@ public class GlobalIlluminationSetting
 
 ## Unit 4: キャラに適用しない
 
-- [ ] 依存: Unit 3
-- [ ] `excludeCharacters`（既定 false）が true のとき、`OnPreCull` で `CharacterMask.Render(targetCamera, true)` を頼み、合成でマスクの立つ画素の間接光を 0 にする。UI は `DrawExcludeCharactersToggle`
+- [x] 依存: Unit 3
+- [x] `excludeCharacters`（既定 false）が true のとき、`OnPreCull` で `CharacterMask.Render(targetCamera, true)` を頼み、合成でマスクの立つ画素の間接光を 0 にする。UI は `DrawExcludeCharactersToggle`
   - 第 2 引数（遮蔽物込み）を true にする。false だと、家具の後ろにいるキャラの形で、手前の家具の間接光まで消える（`CharacterMaskPass` が背景の深度を描かない）
   - マスクが無いフレーム（`CharacterMask.texture` が null）は、消さずに合成する
-- [ ] 見える結果: トグルを ON にすると、キャラの見えている画素だけが GI OFF と同じ色に戻る
-- [ ] 検証（unit）: プリセットの往復のテストに `excludeCharacters` が入っている（Unit 1 で書いた分が通る）
-- [ ] 検証（live）
+- [x] 見える結果: トグルを ON にすると、キャラの見えている画素だけが GI OFF と同じ色に戻る
+- [x] 検証（unit）: プリセットの往復のテストに `excludeCharacters` が入っている（Unit 1 で書いた分が通る）
+- [x] 検証（live）
   - 4-a キャラが映る視点で、トグル ON のときキャラの代表点 3 点（顔・服・脚）が GI OFF と同じ値、キャラの足元の床は GI ON（トグル OFF）と同じ値
   - 4-b 家具に体の一部が隠れたキャラ（ソファに座ったキャラを、ソファの背の側から見る）で、キャラを隠している家具の画素は、トグル ON と OFF で同じ値
   - 4-c 環境遮蔽・ディフュージョンなど、マスクを頼む他のエフェクトを全部 OFF にして、GI のトグル OFF のときマスクの描画が走らない（`CharacterMask` の要求が無い）
   - 4-d 環境遮蔽の「キャラに適用しない」が ON のまま GI のトグルを ON / OFF しても、環境遮蔽がキャラに乗らないまま
-- [ ] 検証（perf）: トグル OFF で Unit 3 の値から基準の幅を超える差が無い。トグル ON の増分を、他にマスクを頼むエフェクトがある場合と無い場合に分けて記録する（合否は付けない）
-- [ ] コミット
+- [x] （1.5 のトグル OFF は基準の幅を 0.011 ms 超えた。GI OFF も再起動の前後で同じだけ動いたので場面の差とみなした。`docs/progress.md` の裁定）検証（perf）: トグル OFF で Unit 3 の値から基準の幅を超える差が無い。トグル ON の増分を、他にマスクを頼むエフェクトがある場合と無い場合に分けて記録する（合否は付けない）
+- [x] コミット
 
 ## Unit 5: 文書
 

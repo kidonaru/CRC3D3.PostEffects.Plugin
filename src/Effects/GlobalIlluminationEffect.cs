@@ -37,6 +37,7 @@ namespace CRC3D3.PostEffects.Plugin
         private static readonly int ColorTexId = Shader.PropertyToID("_GiColorTex");
         private static readonly int NormalDepthTexId = Shader.PropertyToID("_GiNormalDepthTex");
         private static readonly int ResultTexId = Shader.PropertyToID("_GiResultTex");
+        private static readonly int CharacterMaskTexId = Shader.PropertyToID("_GiCharacterMaskTex");
         private static readonly int ProjParamsId = Shader.PropertyToID("_ProjParams");
         private static readonly int RadiusId = Shader.PropertyToID("_Radius");
         private static readonly int SliceCountId = Shader.PropertyToID("_SliceCount");
@@ -65,6 +66,15 @@ namespace CRC3D3.PostEffects.Plugin
             {
                 DestroyImmediate(_material);
                 _material = null;
+            }
+        }
+
+        // 遮蔽物を含めないマスクは採らない。CharacterMaskPass が背景の深度を描かず、家具の後ろにいるキャラの形で手前の家具の間接光まで消える
+        private void OnPreCull()
+        {
+            if (excludeCharacters)
+            {
+                CharacterMask.Render(targetCamera, true);
             }
         }
 
@@ -124,10 +134,13 @@ namespace CRC3D3.PostEffects.Plugin
                 Graphics.Blit(gatherB, gatherA, _material, BlurVerticalPass);
 
                 _material.SetTexture(ResultTexId, gatherA);
+                var mask = excludeCharacters ? CharacterMask.texture : null;
+                _material.SetTexture(CharacterMaskTexId, mask != null ? mask : (Texture)Texture2D.blackTexture);
                 Graphics.Blit(source, destination, _material, CompositePass);
             }
             finally
             {
+                _material.SetTexture(CharacterMaskTexId, null);
                 _material.SetTexture(ColorTexId, null);
                 _material.SetTexture(NormalDepthTexId, null);
                 _material.SetTexture(ResultTexId, null);

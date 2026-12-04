@@ -10,6 +10,7 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
         _GiColorTex ("Linear Color (mips)", 2D) = "black" {}
         _GiNormalDepthTex ("View Normal + Distance", 2D) = "black" {}
         _GiResultTex ("Indirect + Distance", 2D) = "black" {}
+        _GiCharacterMaskTex ("Character Mask (R)", 2D) = "black" {}
         _ProjParams ("GPU Projection (m00, m11, m02, m12)", Vector) = (1, 1, 0, 0)
         _Radius ("Radius (m)", Float) = 5
         _SliceCount ("Slice Count", Float) = 4
@@ -31,6 +32,7 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
     float4 _GiNormalDepthTex_TexelSize;
     Texture2D _GiResultTex;
     float4 _GiResultTex_TexelSize;
+    Texture2D _GiCharacterMaskTex;
     Texture2D _CameraDepthTexture;
     Texture2D _CameraDepthNormalsTexture;
 
@@ -278,6 +280,7 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
             wacc += w;
         }
         float3 gi = wacc > 1e-6 ? acc / wacc : 0;
+        gi *= 1.0 - _GiCharacterMaskTex.SampleLevel(sampler_PointClamp, uv, 0).r;
         if (_DebugShowIndirect > 0.5)
         {
             return float4(gi, src.a);
