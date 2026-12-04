@@ -5,8 +5,8 @@
 
 ## 現在地
 
-- 進行中の計画: 間接光（画面空間 GI）（`docs/superpowers/plans/2026-12-04-screen-space-gi.md`）。Unit 1 完了。URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）は Unit 1〜4 完了で、判断待ちの項目が残る
-- 次にやること: 間接光の Unit 2（シェーダーとバンドル）。URP の画質向上の判断待ちの項目はユーザーに決めてもらう
+- 進行中の計画: 間接光（画面空間 GI）（`docs/superpowers/plans/2026-12-04-screen-space-gi.md`）。Unit 1・2 完了。URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）は Unit 1〜4 完了で、判断待ちの項目が残る
+- 次にやること: 間接光の Unit 3（エフェクト・コントローラー・登録・UI）。URP の画質向上の判断待ちの項目はユーザーに決めてもらう
 - テスト件数: 293
 - 最後に実機確認が通った時点: 2026-12-04 Unit 3 のレンダースケール（スロット 1 のラウンジ）
 
@@ -31,11 +31,40 @@
 
 | Unit | 状態 | コミット | メモ |
 |---|---|---|---|
-| 1 設定・パラメーター計算・プリセット | 完了 | Unit 1 のコミット | `GlobalIlluminationSetting`・`GlobalIlluminationEffect.Quality` / `CompositeMode`・`GlobalIlluminationParameters`（`SampleCountOf`・`Sanitize*`・`GatherSize`）。ビルド警告 0、テスト 293 件（+33） |
-| 2 シェーダーとバンドル | 未着手 | | |
+| 1 設定・パラメーター計算・プリセット | 完了 | ba4136f | `GlobalIlluminationSetting`・`GlobalIlluminationEffect.Quality` / `CompositeMode`・`GlobalIlluminationParameters`（`SampleCountOf`・`Sanitize*`・`GatherSize`）。ビルド警告 0、テスト 293 件（+33） |
+| 2 シェーダーとバンドル | 完了 | Unit 2 のコミット | `ScreenSpaceGiUrp.shader` と `crcposteffects`。シェーダーのキャッシュを消して作り直し、`build.log` に GI の警告・エラーなし（d3d11 のみ）。下の「Unit 2 で作ったシェーダーの契約」を参照。実機には未投入 |
 | 3 エフェクト・コントローラー・登録・UI | 未着手 | | |
 | 4 キャラに適用しない | 未着手 | | |
 | 5 文書 | 未着手 | | ユーザーの判断待ちの 3 つが決まってから |
+
+#### Unit 2 で作ったシェーダーの契約（Unit 3 で使う）
+
+シェーダー名 `Hidden/CRC3D3/ScreenSpaceGi`、バンドル内のアセット名 `screenspacegiurp`。各パスは `Graphics.Blit(source, dest, material, pass)` で呼ぶ。サンプラーはシェーダーの中で固定（色の RT はトリリニア、他はポイント、どちらもクランプ）なので、RT のフィルタ設定に依らない。
+
+| パス | 名前 | `_MainTex`（Blit の source） | ほかに読むもの | 出力先 |
+|---|---|---|---|---|
+| 0 | Prefilter | カメラの入力（ガンマ） | なし | 色の RT: 全解像度・`ARGBHalf`・ミップ 6 段。Blit の後にミップを作る（`GenerateMips` か `autoGenerateMips`）。シェーダーは LOD 5 までしか読まない |
+| 1 | NormalDepth | 使わない | グローバルの `_CameraDepthNormalsTexture`・`_CameraDepthTexture` | 法線と距離の RT: 収集の解像度・`ARGBFloat`。xyz = カメラ側を向くビュー空間の法線、w = 距離（ビュー空間の −Z、m。空は 10000） |
+| 2 | Gather | 使わない | `_GiNormalDepthTex`（パス 1 の RT）・`_GiColorTex`（パス 0 の RT） | 収集の RT A: 収集の解像度・`ARGBHalf`。rgb = 間接光（0〜1、リニア）、a = 距離 |
+| 3 | BlurHorizontal | 収集の RT A | `_GiNormalDepthTex` | 収集の RT B（A と同じ形） |
+| 4 | BlurVertical | 収集の RT B | `_GiNormalDepthTex` | 収集の RT A |
+| 5 | Composite | カメラの入力（ガンマ） | `_GiResultTex`（ぼかした収集の RT）・グローバルの `_CameraDepthTexture` | カメラの出力 |
+
+| プロパティ | 型 | 意味・単位 | 渡す値 |
+|---|---|---|---|
+| `_ProjParams` | Vector | 射影の定数 | `GL.GetGPUProjectionMatrix(camera.projectionMatrix, false)` の `(m00, m11, m02, m12)` |
+| `_Radius` | Float | 照り返しを拾う距離（m） | `SanitizeRadius(radius)` |
+| `_SliceCount` | Float | スライスの本数 | `SampleCountOf(quality).slices` |
+| `_StepCount` | Float | 1 本の片側の歩数 | `SampleCountOf(quality).steps` |
+| `_Intensity` | Float | 強度 | `SanitizeIntensity(intensity)` |
+| `_DarkSuppression` | Float | 暗い面を抑える強さ（0〜1） | `SanitizeDarkSuppression(darkSuppression)` |
+| `_ReceiverTint` | Float | 1 で受け側の色味、0 で加算 | `compositeMode == ReceiverTint ? 1 : 0` |
+| `_DebugUniformSender` | Float | 1 で送り側の色を一様な 1 にする（パス 0） | `debugUniformSender ? 1 : 0` |
+| `_DebugShowIndirect` | Float | 1 で合成の代わりに、強度と暗い面の式を掛ける前の間接光を出す（空は 0。パス 5） | `debugShowIndirect ? 1 : 0` |
+
+- `_GiNormalDepthTex`・`_GiResultTex` の `_TexelSize` から収集の 1 画素を求める。`_GiNormalDepthTex` と収集の RT は同じ大きさ（`GatherSize`）にする
+- 距離は `_CameraDepthTexture` を `LinearEyeDepth`（`_ZBufferParams`）で戻す。`DepthNormalsFromDepth` が `Linear01Depth` で同じ定数を使っているのに合わせた
+- 固定の値（厚み 0.5 m、画面上の最大半径 uv 0.4、ぼかしの半径 4、色味の上限 2、暗い面の基準 0.2、ガンマ 2.2、空 10000 と判定 5000）はシェーダーの名前付き定数で、C# から渡さない
 
 ### URP の機能を使った画質向上
 

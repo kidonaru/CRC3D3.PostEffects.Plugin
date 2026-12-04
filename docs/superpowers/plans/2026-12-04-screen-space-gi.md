@@ -139,15 +139,15 @@ public class GlobalIlluminationSetting
 
 ## Unit 2: シェーダーとバンドル
 
-- [ ] 依存: なし
-- [ ] `ScreenSpaceGiUrp.shader` を書く。パスは色の前処理・法線と距離・収集・ぼかし・合成。`Properties` に `_MainTex` を置く。式と固定の条件は付録のとおり
+- [x] 依存: なし
+- [x] `ScreenSpaceGiUrp.shader` を書く。パスは色の前処理・法線と距離・収集・ぼかし・合成。`Properties` に `_MainTex` を置く。式と固定の条件は付録のとおり
   - 法線は付録と違い `_CameraDepthNormalsTexture` から読む（Architecture の 2）。向きは付録と同じ（カメラが −Z を向くビュー空間。`dot(n, p) > 0` なら反転）
   - `debugUniformSender`・`debugShowIndirect` に当たる float を 2 つ持つ
-- [ ] `tools/build-shaders.ps1` で `crcposteffects` を作り直し、`assets/PostEffects/Shaders/` ごとコミットする
-- [ ] 見える結果: スクリプトが「配置しました」で終わり、`unity/build.log` に `Shader error in` の行が無い
-- [ ] 検証（unit）: n/a。シェーダーに単体テストは無い。コンパイルの成否を上の結果で見る
-- [ ] 検証（live）: Unit 3 で行う（シェーダーだけでは実機に出ない）
-- [ ] 検証（perf）: Unit 3 で行う
+- [x] `tools/build-shaders.ps1` で `crcposteffects` を作り直し、`assets/PostEffects/Shaders/` ごとコミットする
+- [x] 見える結果: スクリプトが「配置しました」で終わり、`unity/build.log` に `Shader error in` の行が無い
+- [x] 検証（unit）: n/a。シェーダーに単体テストは無い。コンパイルの成否を上の結果で見る
+- [x] 検証（live）: Unit 3 で行う（シェーダーだけでは実機に出ない）
+- [x] 検証（perf）: Unit 3 で行う
 
 ## Unit 3: エフェクト・コントローラー・登録・UI
 
