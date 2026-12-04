@@ -66,6 +66,10 @@ namespace CRC3D3.PostEffects.Plugin
 
         public TweakMode tweakMode = TweakMode.Basic;
         public BloomScreenBlendMode screenBlendMode = BloomScreenBlendMode.Add;
+        /// <summary>
+        /// HDR として扱う (加算合成と ARGBHalf の作業バッファ) か。On だけが HDR で、Auto は CRC の色が LDR として
+        /// 作られているので、色バッファの形式に関わらず Off と同じく LDR として扱う
+        /// </summary>
         public HDRBloomMode hdr = HDRBloomMode.Auto;
         public float sepBlurSpread = 2.5f;
         public BloomQuality quality = BloomQuality.High;
@@ -139,7 +143,7 @@ namespace CRC3D3.PostEffects.Plugin
                 return;
             }
 
-            var doHdr = IsHdr(source);
+            var doHdr = isHdr;
             // HDR で Screen 合成は採らない。1 を超える明るさで式が破綻し、色が反転する
             var blendMode = doHdr ? BloomScreenBlendMode.Add : screenBlendMode;
             var format = doHdr ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.Default;
@@ -187,27 +191,12 @@ namespace CRC3D3.PostEffects.Plugin
             }
         }
 
-        /// <summary>source に Render したときの合成が Screen なら true (HDR では常に加算)</summary>
-        public bool UsesScreenBlend(RenderTexture source)
-        {
-            return !IsHdr(source) && screenBlendMode == BloomScreenBlendMode.Screen;
-        }
+        /// <summary>合成が Screen なら true (HDR では常に加算)</summary>
+        public bool usesScreenBlend => !isHdr && screenBlendMode == BloomScreenBlendMode.Screen;
 
-        private bool IsHdr(RenderTexture source)
-        {
-            switch (hdr)
-            {
-                case HDRBloomMode.On:
-                    return true;
-                case HDRBloomMode.Off:
-                    return false;
-                default:
-                    // CRC のカメラの RGB111110Float は HDR に数えない。数えると加算合成になり、
-                    // COM3D2 版のプリセット (Screen 合成前提) でキャラが白飛びする
-                    var format = source.format;
-                    return format == RenderTextureFormat.ARGBHalf || format == RenderTextureFormat.ARGBFloat;
-            }
-        }
+        // 入力の形式 (ARGBHalf・ARGBFloat なら HDR) で決める参照元の Auto は採らない。色バッファを 64bit にすると
+        // 加算合成に切り替わり、Screen 合成前提のプリセットで空が飽和しキャラが白飛びする
+        private bool isHdr => hdr == HDRBloomMode.On;
 
         private static void Downsample(RenderTexture source, RenderTexture quarter, Material screenBlend,
             RenderTextureFormat format, bool highQuality)

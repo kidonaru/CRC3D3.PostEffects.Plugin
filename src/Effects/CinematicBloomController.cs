@@ -14,7 +14,7 @@ namespace CRC3D3.PostEffects.Plugin
             component.radius = separation.characterRadius;
         }
 
-        protected override bool UsesScreenBlend(CinematicBloomEffect component, RenderTexture source)
+        protected override bool UsesScreenBlend(CinematicBloomEffect component)
         {
             return false;
         }

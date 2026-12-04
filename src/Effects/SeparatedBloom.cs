@@ -12,8 +12,8 @@ namespace CRC3D3.PostEffects.Plugin
         protected abstract void ApplyCharacterSetting(TComponent component);
         protected abstract void RenderBloom(TComponent component, RenderTexture source, RenderTexture destination);
 
-        /// <summary>source に掛けるときのブルーム本体の合成が Screen なら true (加算などは false)。キャラの外へ広がる光の重ね方を揃えるのに使う</summary>
-        protected abstract bool UsesScreenBlend(TComponent component, RenderTexture source);
+        /// <summary>ブルーム本体の合成が Screen なら true (加算などは false)。キャラの外へ広がる光の重ね方を揃えるのに使う</summary>
+        protected abstract bool UsesScreenBlend(TComponent component);
         private SeparatedBloomEffect _separatedEffect;
 
         // 分離はキャラマスクが使えるときだけ行う。使えない間は分離の設定が立っていても全体へ掛ける
@@ -50,7 +50,7 @@ namespace CRC3D3.PostEffects.Plugin
             {
                 _separatedEffect = component.gameObject.AddComponent<SeparatedBloomEffect>();
                 _separatedEffect.renderRegion = RenderRegion;
-                _separatedEffect.usesScreenBlend = source => _component != null && UsesScreenBlend(_component, source);
+                _separatedEffect.usesScreenBlend = () => _component != null && UsesScreenBlend(_component);
                 _separatedEffect.enabled = false;
             }
             return _separatedEffect;
@@ -131,7 +131,7 @@ namespace CRC3D3.PostEffects.Plugin
         private const string CompositeShaderAsset = "separatedbloomcompositeurp";
 
         public Action<RenderTexture, RenderTexture, bool> renderRegion;
-        public Func<RenderTexture, bool> usesScreenBlend;
+        public Func<bool> usesScreenBlend;
         private Material _material;
         private Material _compositeMaterial;
         private bool _warned;
@@ -190,7 +190,7 @@ namespace CRC3D3.PostEffects.Plugin
                 _compositeMaterial.SetTexture("_MaskTex", CharacterMask.texture);
                 _compositeMaterial.SetTexture("_CharacterTex", characters);
                 _compositeMaterial.SetTexture("_BackgroundTex", background);
-                _compositeMaterial.SetFloat("_ScreenBlend", usesScreenBlend != null && usesScreenBlend(source) ? 1f : 0f);
+                _compositeMaterial.SetFloat("_ScreenBlend", usesScreenBlend != null && usesScreenBlend() ? 1f : 0f);
                 Graphics.Blit(source, destination, _compositeMaterial, 0);
                 _warned = false;
             }

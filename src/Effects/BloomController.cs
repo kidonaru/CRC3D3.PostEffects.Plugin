@@ -14,9 +14,9 @@ namespace CRC3D3.PostEffects.Plugin
             component.sepBlurSpread = separation.characterRadius;
         }
 
-        protected override bool UsesScreenBlend(BloomEffect component, RenderTexture source)
+        protected override bool UsesScreenBlend(BloomEffect component)
         {
-            return component.UsesScreenBlend(source);
+            return component.usesScreenBlend;
         }
 
         protected override void RenderBloom(BloomEffect component, RenderTexture source, RenderTexture destination)
