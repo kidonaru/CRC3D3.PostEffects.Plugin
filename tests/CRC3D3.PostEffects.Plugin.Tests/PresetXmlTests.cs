@@ -515,6 +515,7 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         [InlineData("lightShafts")]
         [InlineData("gameEffect")]
         [InlineData("renderScale")]
+        [InlineData("globalIllumination")]
         public void Preset_HasFieldForPortedEffect(string id)
         {
             Assert.NotNull(typeof(PostEffectsPreset).GetField(id));
@@ -628,6 +629,61 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             var defaultXml = new StringWriter();
             PresetXml.Save(defaults, defaultXml);
             Assert.DoesNotContain("<renderScale>", defaultXml.ToString());
+        }
+
+        [Fact]
+        public void 間接光を持たないプリセットは間接光が無効の既定値で読み込まれる()
+        {
+            const string xml = "<?xml version=\"1.0\"?><PostEffectsPreset><obscurance><enabled>true</enabled></obscurance></PostEffectsPreset>";
+            var loaded = PresetXml.Load(new StringReader(xml), out var error).globalIllumination;
+
+            Assert.Null(error);
+            Assert.False(loaded.enabled);
+            Assert.Equal(GlobalIlluminationEffect.Quality.Medium, loaded.quality);
+            Assert.True(loaded.halfResolution);
+            Assert.Equal(GlobalIlluminationParameters.DefaultIntensity, loaded.intensity);
+            Assert.Equal(GlobalIlluminationParameters.DefaultRadius, loaded.radius);
+            Assert.Equal(GlobalIlluminationEffect.CompositeMode.ReceiverTint, loaded.compositeMode);
+            Assert.Equal(GlobalIlluminationParameters.DefaultDarkSuppression, loaded.darkSuppression);
+            Assert.False(loaded.excludeCharacters);
+        }
+
+        [Fact]
+        public void 間接光の全項目がプリセットへの取り込みと保存と適用で往復し既定のままなら書き出さない()
+        {
+            var source = new EffectSettings();
+            var g = source.globalIllumination;
+            g.enabled = true;
+            g.quality = GlobalIlluminationEffect.Quality.High;
+            g.halfResolution = false;
+            g.intensity = 2.5f;
+            g.radius = 7.5f;
+            g.compositeMode = GlobalIlluminationEffect.CompositeMode.Additive;
+            g.darkSuppression = 0.25f;
+            g.excludeCharacters = true;
+            var preset = new PostEffectsPreset();
+            preset.CaptureFrom(source);
+            var xml = SaveToString(preset);
+            Assert.Contains("<quality>High</quality>", xml);
+            Assert.Contains("<compositeMode>Additive</compositeMode>", xml);
+
+            var target = new EffectSettings();
+            PresetXml.Load(new StringReader(xml), out var error).ApplyTo(target);
+
+            Assert.Null(error);
+            var t = target.globalIllumination;
+            Assert.True(t.enabled);
+            Assert.Equal(GlobalIlluminationEffect.Quality.High, t.quality);
+            Assert.False(t.halfResolution);
+            Assert.Equal(2.5f, t.intensity);
+            Assert.Equal(7.5f, t.radius);
+            Assert.Equal(GlobalIlluminationEffect.CompositeMode.Additive, t.compositeMode);
+            Assert.Equal(0.25f, t.darkSuppression);
+            Assert.True(t.excludeCharacters);
+
+            var defaults = new PostEffectsPreset();
+            defaults.CaptureFrom(new EffectSettings());
+            Assert.DoesNotContain("<globalIllumination>", SaveToString(defaults));
         }
     }
 }

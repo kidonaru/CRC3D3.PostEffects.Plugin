@@ -5,9 +5,9 @@
 
 ## 現在地
 
-- 進行中の計画: URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）。Unit 1〜4 完了
-- 次にやること: **判断待ちの項目をユーザーに決めてもらう**
-- テスト件数: 260
+- 進行中の計画: 間接光（画面空間 GI）（`docs/superpowers/plans/2026-12-04-screen-space-gi.md`）。Unit 1 完了。URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）は Unit 1〜4 完了で、判断待ちの項目が残る
+- 次にやること: 間接光の Unit 2（シェーダーとバンドル）。URP の画質向上の判断待ちの項目はユーザーに決めてもらう
+- テスト件数: 293
 - 最後に実機確認が通った時点: 2026-12-04 Unit 3 のレンダースケール（スロット 1 のラウンジ）
 
 ## 計画の状態
@@ -21,11 +21,23 @@
 | 5 キャラマスク系 | `docs/superpowers/plans/2026-11-29-plan5-character-mask.md` | 済 | 完了（メイドでの確認と、光の筋が出ない配置の件は判断待ち） |
 | 6 内蔵エフェクト・取り込み・仕上げ | `docs/superpowers/plans/2026-11-29-plan6-game-effects-and-finish.md` | 済 | 完了（Alt+P・GUI と Config の自動保存の手での確認、フォトモードとの併用、サンプルの見比べは判断待ち） |
 | URP の機能を使った画質向上 | `docs/superpowers/plans/2026-12-03-urp-native-quality.md` | 済 | 完了（判断待ちの項目が残る） |
-| 間接光（画面空間 GI） | `docs/superpowers/plans/2026-12-04-screen-space-gi.md` | 済 | 未着手（ユーザーが 2026-12-04 に実装へ進めてよいと答えた。試作は捨て前提でスクラッチにあり、リポジトリには無い） |
+| 間接光（画面空間 GI） | `docs/superpowers/plans/2026-12-04-screen-space-gi.md` | 済 | 進行中（ユーザーが 2026-12-04 に実装へ進めてよいと答えた。試作は捨て前提でスクラッチにあり、リポジトリには無い） |
 
 ## 進行中の計画の Task
 
 完了した Task は「完了」とコミットのハッシュを書く。途中で止めた Task は、どの Step まで終えたかを書く。
+
+### 間接光（画面空間 GI）
+
+| Unit | 状態 | コミット | メモ |
+|---|---|---|---|
+| 1 設定・パラメーター計算・プリセット | 完了 | Unit 1 のコミット | `GlobalIlluminationSetting`・`GlobalIlluminationEffect.Quality` / `CompositeMode`・`GlobalIlluminationParameters`（`SampleCountOf`・`Sanitize*`・`GatherSize`）。ビルド警告 0、テスト 293 件（+33） |
+| 2 シェーダーとバンドル | 未着手 | | |
+| 3 エフェクト・コントローラー・登録・UI | 未着手 | | |
+| 4 キャラに適用しない | 未着手 | | |
+| 5 文書 | 未着手 | | ユーザーの判断待ちの 3 つが決まってから |
+
+### URP の機能を使った画質向上
 
 | Unit | 状態 | コミット | メモ |
 |---|---|---|---|

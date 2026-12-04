@@ -126,16 +126,16 @@ public class GlobalIlluminationSetting
 
 ## Unit 1: 設定・パラメーター計算・プリセット
 
-- [ ] 依存: なし
-- [ ] テストを先に書く
+- [x] 依存: なし
+- [x] テストを先に書く
   - `globalIllumination` の無い XML は既定値（`enabled = false`）で読める。全項目を変えて往復すると値が残る
   - `GlobalIlluminationParameters`: 範囲外・NaN・無限大を収める。品質ごとのスライス数と歩数。`GatherSize` が奇数の大きさと 1 px で 0 を返さない
-- [ ] 実装: 上の「データの形」の設定・enum・純粋関数。`EffectSettings` と `PostEffectsPreset` に `globalIllumination` を足す
-- [ ] 見える結果: ビルド警告 0。テスト件数が `docs/progress.md` の件数 + 足した分になる
-- [ ] 検証（unit）: `dotnet test tests/CRC3D3.PostEffects.Plugin.Tests -p:GameDir="D:\CRC 3D 3"` が通る
-- [ ] 検証（live）: n/a。この Unit の時点では設定を読む描画が無い
-- [ ] 検証（perf）: n/a。描画に入らない
-- [ ] コミット
+- [x] 実装: 上の「データの形」の設定・enum・純粋関数。`EffectSettings` と `PostEffectsPreset` に `globalIllumination` を足す
+- [x] 見える結果: ビルド警告 0。テスト件数が `docs/progress.md` の件数 + 足した分になる
+- [x] 検証（unit）: `dotnet test tests/CRC3D3.PostEffects.Plugin.Tests -p:GameDir="D:\CRC 3D 3"` が通る
+- [x] 検証（live）: n/a。この Unit の時点では設定を読む描画が無い
+- [x] 検証（perf）: n/a。描画に入らない
+- [x] コミット
 
 ## Unit 2: シェーダーとバンドル
 

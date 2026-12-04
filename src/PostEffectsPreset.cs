@@ -70,6 +70,7 @@ namespace CRC3D3.PostEffects.Plugin
         public RimlightEffectSettings rimlight = new RimlightEffectSettings();
         public GameEffectSetting gameEffect = new GameEffectSetting();
         public RenderScaleSetting renderScale = new RenderScaleSetting();
+        public GlobalIlluminationSetting globalIllumination = new GlobalIlluminationSetting();
 
         private struct FieldPair
         {
