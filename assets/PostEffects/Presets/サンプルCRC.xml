@@ -186,7 +186,7 @@
       <dayFirst>0</dayFirst>
       <dayLast>0.5</dayLast>
       <twilightFirst>0</twilightFirst>
-      <twilightLast>0.5</twilightLast>
+      <twilightLast>0.6</twilightLast>
       <nightFirst>0</nightFirst>
       <nightLast>0.75</nightLast>
     </distanceSkyDensity>
