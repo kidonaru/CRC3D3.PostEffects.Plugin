@@ -18,12 +18,6 @@ namespace CRC3D3.PostEffects.Plugin
         public abstract string effectName { get; }
         public abstract bool effectEnabled { get; set; }
 
-        /// <summary>
-        /// 行にオンオフのトグルを出すか。false の設定は effectEnabled が常に false で、パスもカメラも触らない。
-        /// 行は名前のラベルと常に開いた設定項目・リセットで描く
-        /// </summary>
-        public virtual bool hasEnabledToggle => true;
-
         // ゲーム側が標準で有効化しているエフェクト (ブルーム等) を、
         // プラグインのエフェクトを使わないときでも強制無効化できるか
         public virtual bool canDisableGameEffect => false;

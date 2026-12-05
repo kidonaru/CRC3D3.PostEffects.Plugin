@@ -71,16 +71,24 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         }
 
         [Fact]
-        public void 法線の作り方を持つ古い設定も読めて保存し直すと消える()
+        public void 階調の段差と法線の作り方が設定の保存と読み込みで往復する()
         {
-            var xml = "<?xml version=\"1.0\"?><Config><normalSource>Urp</normalSource><pluginEnabled>false</pluginEnabled></Config>";
-            var loaded = ConfigXml.Load(new StringReader(xml), out var error);
-            Assert.Null(error);
-            Assert.False(loaded.pluginEnabled);
-
+            var config = new Config { reduceBanding = false, normalSource = NormalSource.Urp };
             var sw = new StringWriter();
-            ConfigXml.Save(loaded, sw);
-            Assert.DoesNotContain("normalSource", sw.ToString());
+            ConfigXml.Save(config, sw);
+            var loaded = ConfigXml.Load(new StringReader(sw.ToString()), out var error);
+            Assert.Null(error);
+            Assert.False(loaded.reduceBanding);
+            Assert.Equal(NormalSource.Urp, loaded.normalSource);
+        }
+
+        [Fact]
+        public void 階調の段差と法線の作り方の要素が無い設定は既定値で読み込まれる()
+        {
+            var loaded = ConfigXml.Load(new StringReader("<?xml version=\"1.0\"?><Config />"), out var error);
+            Assert.Null(error);
+            Assert.True(loaded.reduceBanding);
+            Assert.Equal(NormalSource.Depth, loaded.normalSource);
         }
     }
 }

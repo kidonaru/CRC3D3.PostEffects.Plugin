@@ -49,7 +49,6 @@
     <Compile Include="../../src/MTEUtils/MTEUtils.cs" Link="Linked/MTEUtils/MTEUtils.cs" />
     <Compile Include="../../src/Rendering/LegacyEffectInvoker.cs" Link="Linked/Rendering/LegacyEffectInvoker.cs" />
     <Compile Include="../../src/Rendering/EffectChainPlanner.cs" Link="Linked/Rendering/EffectChainPlanner.cs" />
-    <Compile Include="../../src/Rendering/IFinalEffect.cs" Link="Linked/Rendering/IFinalEffect.cs" />
     <Compile Include="../../src/Rendering/DepthInput.cs" Link="Linked/Rendering/DepthInput.cs" />
     <Compile Include="../../src/Rendering/EnqueueTicket.cs" Link="Linked/Rendering/EnqueueTicket.cs" />
     <Compile Include="../../src/PostEffectsPreset.cs" Link="Linked/PostEffectsPreset.cs" />
@@ -90,7 +89,6 @@
     <Compile Include="../../src/Effects/OverrideTarget.cs" Link="Linked/Effects/OverrideTarget.cs" />
     <Compile Include="../../src/Effects/AntialiasingPlan.cs" Link="Linked/Effects/AntialiasingPlan.cs" />
     <Compile Include="../../src/Effects/RenderScalePlan.cs" Link="Linked/Effects/RenderScalePlan.cs" />
-    <Compile Include="../../src/Effects/BandingPlan.cs" Link="Linked/Effects/BandingPlan.cs" />
     <Compile Include="../../src/Effects/WaterMaterialTagger.cs" Link="Linked/Effects/WaterMaterialTagger.cs" />
     <Compile Include="../../src/Effects/GameEffectSuppressor.cs" Link="Linked/Effects/GameEffectSuppressor.cs" />
     <Compile Include="../../src/Manager/SceneCaptureImporter.cs" Link="Linked/Manager/SceneCaptureImporter.cs" />

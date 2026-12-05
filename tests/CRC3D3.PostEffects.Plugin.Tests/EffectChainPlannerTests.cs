@@ -11,8 +11,6 @@ namespace CRC3D3.PostEffects.Plugin.Tests
     public class PlanC { private void OnRenderImage(RenderTexture s, RenderTexture d) { } }
     public class PlanOpaque { [ImageEffectOpaque] private void OnRenderImage(RenderTexture s, RenderTexture d) { } }
     public class PlanNoRender { }
-    public class PlanFinal : IFinalEffect { private void OnRenderImage(RenderTexture s, RenderTexture d) { } }
-    public class PlanFinal2 : IFinalEffect { private void OnRenderImage(RenderTexture s, RenderTexture d) { } }
 
     // 並列実行は採らない。LegacyEffectInvoker のキャッシュはメインスレッド専用で、同時に呼ぶと同じ型の項目が二重に作られる
     [Collection("LegacyEffectInvoker")]
@@ -72,29 +70,6 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             var result = new List<Item> { new Item(typeof(PlanB), true, false) };
             var items = new[] { new Item(typeof(PlanA), true, false) };
             Assert.Equal(new[] { typeof(PlanA) }, Types(Plan(items, EffectStage.AfterPostProcess, result)));
-        }
-
-        [Fact]
-        public void Plan_FinalEffect_IsLast_OthersKeepInputOrder()
-        {
-            var items = new[]
-            {
-                new Item(typeof(PlanFinal2), true, false), new Item(typeof(PlanA), true, false),
-                new Item(typeof(PlanFinal), true, false), new Item(typeof(PlanB), true, false),
-                new Item(typeof(PlanC), true, false),
-            };
-            Assert.Equal(new[] { typeof(PlanA), typeof(PlanB), typeof(PlanC), typeof(PlanFinal2), typeof(PlanFinal) },
-                Types(Plan(items, EffectStage.AfterPostProcess)));
-        }
-
-        [Fact]
-        public void Plan_FinalEffect_DisabledOrFaulted_IsSkipped()
-        {
-            var items = new[]
-            {
-                new Item(typeof(PlanFinal), false, false), new Item(typeof(PlanFinal2), true, true), new Item(typeof(PlanA), true, false),
-            };
-            Assert.Equal(new[] { typeof(PlanA) }, Types(Plan(items, EffectStage.AfterPostProcess)));
         }
 
         [Fact]

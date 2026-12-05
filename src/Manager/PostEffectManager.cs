@@ -23,6 +23,8 @@ namespace CRC3D3.PostEffects.Plugin
         // 前フレームで適用していたかをコントローラごとに記録し、無効化されたフレームで復元する
         private HashSet<EffectControllerBase> _appliedControllers = new HashSet<EffectControllerBase>();
 
+        private readonly BandingOverride _banding = new BandingOverride();
+
         private static PostEffectManager _instance = null;
         public static PostEffectManager instance
         {
@@ -151,18 +153,15 @@ namespace CRC3D3.PostEffects.Plugin
             Add(EffectCategory.Fog, nameof(EffectSettings.globalIllumination), new GlobalIlluminationController());
             Add(EffectCategory.Fog, nameof(EffectSettings.distanceFog), new DistanceFogController());
 
-            Add(EffectCategory.RenderSetting, nameof(EffectSettings.gameEffect), new GameEffectController());
-            Add(EffectCategory.RenderSetting, nameof(EffectSettings.renderScale), new RenderScaleController());
+            Add(EffectCategory.Other, nameof(EffectSettings.gameEffect), new GameEffectController());
+            Add(EffectCategory.Other, nameof(EffectSettings.renderScale), new RenderScaleController());
             Add(EffectCategory.Other, nameof(EffectSettings.motionBlur), new MotionBlurController());
-            Add(EffectCategory.RenderSetting, nameof(EffectSettings.antialiasing), new AntialiasingController());
+            Add(EffectCategory.Other, nameof(EffectSettings.antialiasing), new AntialiasingController());
             Add(EffectCategory.Other, nameof(EffectSettings.filmicLetterBox), new FilmicLetterBoxController());
             Add(EffectCategory.Other, nameof(EffectSettings.screenOverlay), new ScreenOverlayController());
             Add(EffectCategory.Other, nameof(EffectSettings.casSharpen), new CasSharpenController());
             Add(EffectCategory.Other, nameof(EffectSettings.maidHide), new MaidHideController());
             Add(EffectCategory.Other, nameof(EffectSettings.rimlight), new RimlightController());
-
-            Add(EffectCategory.RenderSetting, nameof(EffectSettings.banding), new BandingController());
-            Add(EffectCategory.RenderSetting, nameof(EffectSettings.normals), new NormalsController());
         }
 
         private void Add(EffectCategory category, string id, EffectControllerBase controller)
@@ -296,6 +295,15 @@ namespace CRC3D3.PostEffects.Plugin
                 }
             }
 
+            try
+            {
+                _banding.Apply(isApplying && ConfigManager.instance.config.reduceBanding);
+            }
+            catch (Exception e)
+            {
+                MTEUtils.LogException(e);
+            }
+
             // キャラ除外マスクは複数エフェクトで共有するため、解放判定は各エフェクトではなくここで行う
             CharacterMask.Tick();
         }
@@ -317,6 +325,15 @@ namespace CRC3D3.PostEffects.Plugin
                 }
             }
             _appliedControllers.Clear();
+
+            try
+            {
+                _banding.Restore();
+            }
+            catch (Exception e)
+            {
+                MTEUtils.LogException(e);
+            }
 
             // 各 Restore の Refresh に任せる形は採らない。終了時は設定が有効のまま呼ばれ、段と GPU 資源が残る
             var hub = PostEffectHub.Find(EffectControllerBase.cameraObject);

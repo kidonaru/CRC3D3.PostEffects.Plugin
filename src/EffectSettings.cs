@@ -63,7 +63,5 @@ namespace CRC3D3.PostEffects.Plugin
         public GameEffectSetting gameEffect = new GameEffectSetting();
         public RenderScaleSetting renderScale = new RenderScaleSetting();
         public GlobalIlluminationSetting globalIllumination = new GlobalIlluminationSetting();
-        public BandingSetting banding = new BandingSetting();
-        public NormalsSetting normals = new NormalsSetting();
     }
 }

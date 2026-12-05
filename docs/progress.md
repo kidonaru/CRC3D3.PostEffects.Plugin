@@ -10,7 +10,9 @@
 - 計画外の変更（2026-12-05）: カテゴリ「描画設定」を足し、「階調の段差を抑える」と「法線の作り方」（プリセットの設定にした）を置いた。下の「描画設定のカテゴリと法線の作り方のプリセット化」を参照
 - 計画外の変更（2026-12-05）: ゲームのブルームの色バッファの写しを 64bit で確保するパッチ（`GameBloomPrecisionPatch`）を足した。下の「ゲームのブルームの 64bit 対応」を参照
 - 計画外の変更（2026-12-05）: プラグインのブルームの LDR の作業バッファを、64bit のとき 16bit（ARGB64）で確保する。下の「プラグインのブルームの 64bit 対応」を参照
-- テスト件数: 314
+- 計画外の変更（2026-12-05、ユーザーの指示）: カテゴリ「描画設定」を消し、`gameEffect`・`renderScale`・`antialiasing` を「その他」へ戻した。「階調の段差を抑える」と「法線の作り方」はプリセットから外し、設定タブ（`Config.reduceBanding` 既定 ON・`Config.normalSource` 既定 Depth、config.xml に保存）へ移した。階調のディザは機能ごと外した（`DitherEffect`・`IFinalEffect`・`DitherUrp.shader`・`BandingPlan`・`BandingSetting`・`NormalsController`・`NormalsSetting`・`hasEnabledToggle`）。精度の上書きは `BandingOverride` が `PostEffectManager` から `isApplying && reduceBanding` で動く。古いプリセットの `<banding>`・`<normals>` は読み捨てる。`crcposteffects` は作り直して `ditherurp` を消した（f3714434…。ディザを足す前と同じハッシュ）。2 回目の実機確認（DLL 7a9bcdb4…）で、最小幅 300 でも法線の選択欄が窓に収まることを見た
+  - 実機確認（スロット 3、DLL a5479847…）: 起動時 `_64Bits`。`reduceBanding` OFF・「有効」OFF・`pluginEnabled` OFF のどれでも `_32Bits` に戻る。`normalSource` を Urp にすると不透明の後の段（GI・環境遮蔽・フォグ）の `useUrpNormals` が true、Depth で false。ポスト処理後の段は `SeparatedBloomEffect, GTToneMapEffect` でディザは無い。「その他」に `gameEffect,renderScale,motionBlur,antialiasing,…`。設定タブに 2 項目が出る。このプラグインの例外のログは無い
+- テスト件数: 299
 - 最後に実機確認が通った時点: 2026-12-05 プラグインのブルームの 64bit 対応（スロット 2 の砂浜、2560×1440）
 
 ## 計画の状態

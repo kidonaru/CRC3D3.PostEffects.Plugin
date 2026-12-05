@@ -57,6 +57,14 @@ namespace CRC3D3.PostEffects.Plugin
 
         private readonly UIScaleSliderRow _uiScaleRow = new UIScaleSliderRow();
 
+        private readonly GUIComboBox<NormalSource> _normalSourceComboBox = new GUIComboBox<NormalSource>
+        {
+            items = MTEUtils.GetEnumValues<NormalSource>(),
+            getName = (source, _) => source == NormalSource.Urp ? "URP の法線" : "深度から復元",
+            buttonSize = new Vector2(140, 20),
+            labelWidth = 80,
+        };
+
         // エフェクト行右端のボタン (コピー/ペースト/リセット) 1 個分の幅
         private const float ROW_BUTTON_WIDTH = 60f;
 
@@ -214,7 +222,7 @@ namespace CRC3D3.PostEffects.Plugin
             }
         }
 
-        /// <summary>設定モード。UI 倍率</summary>
+        /// <summary>設定モード。UI 倍率と、プリセットに含めない画質の設定</summary>
         private void DrawSettingContent(GUIView view)
         {
             _uiScaleRow.Draw(view, "UI 倍率 %", 80, UIScaleClient.Resolve(config.uiScale), UIScaleClient.isScaleEditable);
@@ -222,6 +230,24 @@ namespace CRC3D3.PostEffects.Plugin
             {
                 view.DrawLabel(UIScaleClient.followingHostMessage, -1, 20, textColor: Color.gray);
             }
+
+            view.DrawToggle("階調の段差を抑える (64bit)", config.reduceBanding, 250, 20, value =>
+            {
+                config.reduceBanding = value;
+                config.dirty = true;
+            });
+
+            view.BeginHorizontal();
+            {
+                _normalSourceComboBox.currentIndex = _normalSourceComboBox.items.IndexOf(config.normalSource);
+                _normalSourceComboBox.onSelected = (source, _) =>
+                {
+                    config.normalSource = source;
+                    config.dirty = true;
+                };
+                _normalSourceComboBox.DrawButton("法線の作り方", view);
+            }
+            view.EndLayout();
         }
 
         // 現在位置からビューの下端までをスクロール領域に充てる
@@ -284,7 +310,7 @@ namespace CRC3D3.PostEffects.Plugin
 
         private void DrawEffectRow(GUIView view, EffectControllerBase controller)
         {
-            var expanded = controller.effectEnabled || !controller.hasEnabledToggle;
+            var expanded = controller.effectEnabled;
             view.BeginHorizontal();
             {
                 // 行のチェックボックスが有効トグルそのもの。ON で下に設定項目を展開する。
@@ -292,19 +318,12 @@ namespace CRC3D3.PostEffects.Plugin
                 var showClipboard = controller.effectEnabled && controller.supportsDataClipboard;
                 var resetX = view.viewRect.width - 20 - ROW_BUTTON_WIDTH;
                 var buttonsX = showClipboard ? resetX - (ROW_BUTTON_WIDTH + view.margin) * 2 : resetX;
-                if (controller.hasEnabledToggle)
+                view.DrawToggle(controller.effectName, controller.effectEnabled,
+                    buttonsX - 10, 20, value =>
                 {
-                    view.DrawToggle(controller.effectName, controller.effectEnabled,
-                        buttonsX - 10, 20, value =>
-                    {
-                        controller.effectEnabled = value;
-                        settings.dirty = true;
-                    });
-                }
-                else
-                {
-                    view.DrawLabel(controller.effectName, buttonsX - 10, 20);
-                }
+                    controller.effectEnabled = value;
+                    settings.dirty = true;
+                });
 
                 if (showClipboard)
                 {

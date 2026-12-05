@@ -296,9 +296,4 @@
     <darkSuppression>1</darkSuppression>
     <excludeCharacters>false</excludeCharacters>
   </globalIllumination>
-  <banding>
-    <enabled>true</enabled>
-    <highPrecision>true</highPrecision>
-    <dither>true</dither>
-  </banding>
 </PostEffectsPreset>

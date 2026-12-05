@@ -516,8 +516,6 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         [InlineData("gameEffect")]
         [InlineData("renderScale")]
         [InlineData("globalIllumination")]
-        [InlineData("banding")]
-        [InlineData("normals")]
         public void Preset_HasFieldForPortedEffect(string id)
         {
             Assert.NotNull(typeof(PostEffectsPreset).GetField(id));
@@ -687,75 +685,19 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             defaults.CaptureFrom(new EffectSettings());
             Assert.DoesNotContain("<globalIllumination>", SaveToString(defaults));
         }
-    
 
         [Fact]
-        public void 階調の段差の要素を持たないプリセットは無効で読み込まれる()
+        public void 階調の段差と法線の作り方を持つ古いプリセットも読めて保存し直すと消える()
         {
-            const string xml = "<?xml version=\"1.0\"?><PostEffectsPreset><sepia><enabled>true</enabled></sepia></PostEffectsPreset>";
-            var loaded = PresetXml.Load(new StringReader(xml), out var error).banding;
-
-            Assert.Null(error);
-            Assert.False(loaded.enabled);
-            Assert.True(loaded.highPrecision);
-            Assert.True(loaded.dither);
-        }
-
-        [Fact]
-        public void 階調の段差の設定がプリセットへの取り込みと保存と適用で往復し既定のままなら書き出さない()
-        {
-            var source = new EffectSettings();
-            source.banding.enabled = true;
-            source.banding.highPrecision = false;
-            source.banding.dither = false;
-            var preset = new PostEffectsPreset();
-            preset.CaptureFrom(source);
-            var xml = SaveToString(preset);
-            Assert.Contains("<banding>", xml);
-
-            var target = new EffectSettings();
-            PresetXml.Load(new StringReader(xml), out var error).ApplyTo(target);
-
-            Assert.Null(error);
-            Assert.True(target.banding.enabled);
-            Assert.False(target.banding.highPrecision);
-            Assert.False(target.banding.dither);
-
-            var defaults = new PostEffectsPreset();
-            defaults.CaptureFrom(new EffectSettings());
-            Assert.DoesNotContain("<banding>", SaveToString(defaults));
-        }
-
-        [Fact]
-        public void 法線の作り方の要素を持たないプリセットは深度から復元で読み込まれる()
-        {
-            const string xml = "<?xml version=\"1.0\"?><PostEffectsPreset><sepia><enabled>true</enabled></sepia></PostEffectsPreset>";
+            const string xml = "<?xml version=\"1.0\"?><PostEffectsPreset><sepia><enabled>true</enabled></sepia>" +
+                "<banding><enabled>true</enabled><dither>true</dither></banding><normals><source>Urp</source></normals></PostEffectsPreset>";
             var loaded = PresetXml.Load(new StringReader(xml), out var error);
-
             Assert.Null(error);
-            Assert.Equal(NormalSource.Depth, loaded.normals.source);
-        }
+            Assert.True(loaded.sepia.enabled);
 
-        [Fact]
-        public void 法線の作り方がプリセットへの取り込みと保存と適用で往復し既定のままなら書き出さない()
-        {
-            var source = new EffectSettings();
-            source.normals.source = NormalSource.Urp;
-            var preset = new PostEffectsPreset();
-            preset.CaptureFrom(source);
-            var xml = SaveToString(preset);
-            Assert.Contains("<normals>", xml);
-            Assert.Contains("<source>Urp</source>", xml);
-
-            var target = new EffectSettings();
-            PresetXml.Load(new StringReader(xml), out var error).ApplyTo(target);
-
-            Assert.Null(error);
-            Assert.Equal(NormalSource.Urp, target.normals.source);
-
-            var defaults = new PostEffectsPreset();
-            defaults.CaptureFrom(new EffectSettings());
-            Assert.DoesNotContain("<normals>", SaveToString(defaults));
+            var xmlOut = SaveToString(loaded);
+            Assert.DoesNotContain("<banding>", xmlOut);
+            Assert.DoesNotContain("<normals>", xmlOut);
         }
     }
 }
