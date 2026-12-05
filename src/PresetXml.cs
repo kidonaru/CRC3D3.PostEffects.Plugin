@@ -14,6 +14,7 @@ namespace CRC3D3.PostEffects.Plugin
 
         /// <summary>
         /// XML からプリセットを読む。未知の要素 (未移植のエフェクト) は無視し、欠けた要素は既定値のまま残す。
+        /// スタイリッシュフォグの「空に合わせる」の濃さが古い形なら、時間帯ごとの濃さへ移す。
         /// 文法が壊れているときは例外を投げず、null を返して error に理由を入れる。成功時の error は null
         /// </summary>
         public static PostEffectsPreset Load(TextReader reader, out string error)
@@ -21,6 +22,13 @@ namespace CRC3D3.PostEffects.Plugin
             try
             {
                 var preset = (PostEffectsPreset)_serializer.Deserialize(reader);
+                if (preset == null)
+                {
+                    error = "プリセットの中身が空です";
+                    return null;
+                }
+
+                preset.stylisticFog?.MigrateLegacySkyDensity();
                 error = null;
                 return preset;
             }

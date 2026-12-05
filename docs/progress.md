@@ -13,8 +13,8 @@
 - 計画外の変更（2026-12-05、ユーザーの指示）: カテゴリ「描画設定」を消し、`gameEffect`・`renderScale`・`antialiasing` を「その他」へ戻した。「階調の段差を抑える」と「法線の作り方」はプリセットから外し、設定タブ（`Config.reduceBanding` 既定 ON・`Config.normalSource` 既定 Depth、config.xml に保存）へ移した。階調のディザは機能ごと外した（`DitherEffect`・`IFinalEffect`・`DitherUrp.shader`・`BandingPlan`・`BandingSetting`・`NormalsController`・`NormalsSetting`・`hasEnabledToggle`）。精度の上書きは `BandingOverride` が `PostEffectManager` から `isApplying && reduceBanding` で動く。古いプリセットの `<banding>`・`<normals>` は読み捨てる。`crcposteffects` は作り直して `ditherurp` を消した（f3714434…。ディザを足す前と同じハッシュ）。2 回目の実機確認（DLL 7a9bcdb4…）で、最小幅 300 でも法線の選択欄が窓に収まることを見た
   - 実機確認（スロット 3、DLL a5479847…）: 起動時 `_64Bits`。`reduceBanding` OFF・「有効」OFF・`pluginEnabled` OFF のどれでも `_32Bits` に戻る。`normalSource` を Urp にすると不透明の後の段（GI・環境遮蔽・フォグ）の `useUrpNormals` が true、Depth で false。ポスト処理後の段は `SeparatedBloomEffect, GTToneMapEffect` でディザは無い。「その他」に `gameEffect,renderScale,motionBlur,antialiasing,…`。設定タブに 2 項目が出る。このプラグインの例外のログは無い
 - 計画外の変更（2026-12-05、ユーザーの依頼）: GPU 負荷を下げた。標準ブルームの分離描画を全画面の描画 1 回にまとめ、GI の色の前処理を半解像度にした。下の「GPU 負荷の削減」を参照
-- テスト件数: 305
-- 最後に実機確認が通った時点: 2026-12-06 被写界深度で撮影するとキャラが黒くなる件の修正（スロット 3 の屋内、2560×1440）
+- テスト件数: 317
+- 最後に実機確認が通った時点: 2026-12-06 スタイリッシュフォグの空に合わせる濃さを時間帯ごとに指定する変更（スロット 3 の屋内、2560×1440）
 
 ## 計画の状態
 
@@ -806,6 +806,7 @@ DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を
 - 2026-12-05 / ユーザーの判断 / カテゴリ「描画設定」を足し、「階調の段差を抑える」と「法線の作り方」を置く。ほかは動かさない。法線の作り方はプリセットごとの設定にし、`Config.normalSource` は移行せずに消す（2026-12-04 の「`Urp` は設定タブで選べるまま残す」を置き換える）。オンオフの無い行は `EffectControllerBase.hasEnabledToggle` で表し、`effectEnabled` を常に false にして、有効なエフェクトの数・パス・カメラに関わらないようにした
 - 2026-12-05 / ユーザーの判断 / 一度「その他」の 1 行にまとめた（d4ab5b8）が、ユーザーの判断でカテゴリ版へ戻した（revert 72ba1e6・e2a6be6・26498ac）。あわせて「ゲーム標準エフェクト無効化」「レンダースケール」「アンチエイリアス」も「その他」から「描画設定」へ移した。PostEffectManager の登録の順は変えず、カテゴリだけを替えた（登録の順はカメラに付くコンポーネントの順＝ポスト処理の掛かる順になるため）。描画設定の並びは、ゲーム標準エフェクト無効化・レンダースケール・アンチエイリアス・階調の段差を抑える・法線の作り方。実機（スロット 2 の砂浜）でこの 5 行が出るのを見た。テスト 310 件
 - 2026-12-05 / ゲームのブルームの 64bit 対応 / ユーザーの依頼で、ゲームのブルームの色バッファの写しを Harmony の transpiler で 64bit にした（上の「ゲームのブルームが ON の間に空に薄い段が残る件は (a) のままにする」を置き換える）。採らなかった案: (1) ブルームの写しに使う全部の一時 RT を差し替える。ほかの一時 RT は HDR の Auto で既に `ARGBHalf` で、8bit なのはこの 1 か所だけ。(2) 32bit でも写しを色バッファと同じ R11G11B10 にする。32bit の絵が変わる。(3) 確認用の切り替えスイッチを残す。`Uninstall`・`Install` をリフレクションで呼べば同じ起動の中で切り替えられる。`typeof(URPBloomEffect)` ではなく `AccessTools.TypeByName` で型を探すのは、型が消えたときに `Install` の JIT で `TypeLoadException` になって初期化ごと止まるのを避けるため（`TaaJitterRestorer` は `typeof` のまま）
+- 2026-12-06 / スタイリッシュフォグの空に合わせる濃さ / ユーザーの依頼で、「空に合わせる」の濃さを昼・朝夕・夜ごとの開始・終了の 6 つで指定する形にし（`SkyFogDensity`、要素 `distanceSkyDensity` / `heightSkyDensity`）、「夜の濃さの倍率」を UI から外した。色は空の RGB のまま。採らなかった案: 空の色に補正色を掛ける（ユーザーが取り下げた）。古いプリセット（濃さの要素が無く、開始色・終了色のアルファと `distanceSkyNightDensity` で表す形）は `PresetXml.Load` で移す（昼・朝夕＝アルファ、夜＝アルファ×倍率）。要素の有無は XmlSerializer の `Specified` で知る。config.xml はエフェクト設定を持たないので移行しない。同梱のサンプルCRC は新しい形へ書き換えた（昼・朝夕 0/0.5、夜 0/0.25 で見え方は同じ）。実機（スロット 3、DLL e1ecd270…）で、古い形の XML（アルファ 0.2/0.6・倍率 0.5）を `ApplyPresetXml` に渡すと昼・朝夕 0.2/0.6、夜 0.1/0.3 へ移り、書き出した XML から `SkyNightDensity` が消えた。濃さを変えて書き出し→読み直しても移し直されない（Mono でも `Specified` がプロパティに効く）。エフェクトへ渡る色は 12 時が昼の値、22 時が夜の値、17.5 時（朝夕 0.55・夜 0.45）が重みどおりの中間で、RGB は `RenderSettings.fogColor` と一致した。サンプルCRC は 22 時の終了の濃さが 0.25（変更前の 0.5×0.5 と同じ）。スライダー 6 本のラベルは幅 400 の窓で切れない。テスト 317 件
 
 ## ユーザーの判断待ち
 

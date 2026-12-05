@@ -182,7 +182,14 @@
       <a>0.5</a>
     </distanceLastColor>
     <distanceRampPath />
-    <distanceSkyNightDensity>0.5</distanceSkyNightDensity>
+    <distanceSkyDensity>
+      <dayFirst>0</dayFirst>
+      <dayLast>0.5</dayLast>
+      <twilightFirst>0</twilightFirst>
+      <twilightLast>0.5</twilightLast>
+      <nightFirst>0</nightFirst>
+      <nightLast>0.25</nightLast>
+    </distanceSkyDensity>
     <heightFogEnabled>false</heightFogEnabled>
     <heightFogSkybox>true</heightFogSkybox>
     <heightFogBaseHeight>0</heightFogBaseHeight>

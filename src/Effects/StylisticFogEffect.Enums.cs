@@ -15,7 +15,7 @@ namespace CRC3D3.PostEffects.Plugin
             CopyOther,
             // 指定したランプテクスチャをそのまま使う
             TextureRamp,
-            // ゲームの空のフォグ色を使う。濃さ（アルファ）だけ開始色・終了色から取る
+            // ゲームの空のフォグ色を使う。濃さ（アルファ）は時間帯ごとに SkyFogDensity で指定する
             Sky,
         }
     }

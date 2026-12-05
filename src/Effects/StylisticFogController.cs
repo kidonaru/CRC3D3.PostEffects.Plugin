@@ -32,24 +32,15 @@ namespace CRC3D3.PostEffects.Plugin
                 component.shader = EffectShaders.GetShader(EffectShaders.Cinematic, "stylisticfogshader");
             }
 
-            var hasWeights = TimeOfDaySource.TryGetWeights(out var weights);
-            var distanceDensityScale = hasWeights
-                ? SkyFogColor.NightDensityScale(setting.distanceSkyNightDensity, weights)
-                : 1f;
-            var heightDensityScale = hasWeights
-                ? SkyFogColor.NightDensityScale(setting.heightSkyNightDensity, weights)
-                : 1f;
+            // 戻り値で分岐する形は採らない。取れないときの weights は全部 0 で、TimeOfDayBlend.Blend がそのまま昼の濃さを返す
+            TimeOfDaySource.TryGetWeights(out var weights);
 
             component.distanceFogEnabled = setting.distanceFogEnabled;
             component.distanceFogSkybox = setting.distanceFogSkybox;
             component.distanceFogEndDistance = setting.distanceFogEndDistance;
             component.distanceColorSource = setting.distanceColorSource;
-            component.distanceFirstColor = setting.distanceColorSource == StylisticFogEffect.ColorSource.Sky
-                ? SkyFogColor.WithDensityOf(TimeOfDaySource.skyFogColor, setting.distanceFirstColor, distanceDensityScale)
-                : setting.distanceFirstColor;
-            component.distanceLastColor = setting.distanceColorSource == StylisticFogEffect.ColorSource.Sky
-                ? SkyFogColor.WithDensityOf(TimeOfDaySource.skyFogColor, setting.distanceLastColor, distanceDensityScale)
-                : setting.distanceLastColor;
+            ResolveColors(setting.distanceColorSource, setting.distanceFirstColor, setting.distanceLastColor,
+                setting.distanceSkyDensity, weights, out component.distanceFirstColor, out component.distanceLastColor);
             component.distanceColorRamp = setting.distanceColorSource == StylisticFogEffect.ColorSource.TextureRamp
                 ? _distanceRampCache.GetOrLoad(setting.distanceRampPath)
                 : null;
@@ -60,15 +51,30 @@ namespace CRC3D3.PostEffects.Plugin
             component.heightFogBaseDensity = setting.heightFogBaseDensity;
             component.heightFogDensityFalloff = setting.heightFogDensityFalloff;
             component.heightColorSource = setting.heightColorSource;
-            component.heightFirstColor = setting.heightColorSource == StylisticFogEffect.ColorSource.Sky
-                ? SkyFogColor.WithDensityOf(TimeOfDaySource.skyFogColor, setting.heightFirstColor, heightDensityScale)
-                : setting.heightFirstColor;
-            component.heightLastColor = setting.heightColorSource == StylisticFogEffect.ColorSource.Sky
-                ? SkyFogColor.WithDensityOf(TimeOfDaySource.skyFogColor, setting.heightLastColor, heightDensityScale)
-                : setting.heightLastColor;
+            ResolveColors(setting.heightColorSource, setting.heightFirstColor, setting.heightLastColor,
+                setting.heightSkyDensity, weights, out component.heightFirstColor, out component.heightLastColor);
             component.heightColorRamp = setting.heightColorSource == StylisticFogEffect.ColorSource.TextureRamp
                 ? _heightRampCache.GetOrLoad(setting.heightRampPath)
                 : null;
+        }
+
+        private static void ResolveColors(
+            StylisticFogEffect.ColorSource source,
+            Color firstColor,
+            Color lastColor,
+            SkyFogDensity skyDensity,
+            TimeOfDayWeights weights,
+            out Color first,
+            out Color last)
+        {
+            if (source == StylisticFogEffect.ColorSource.Sky)
+            {
+                SkyFogColor.Resolve(TimeOfDaySource.skyFogColor, skyDensity, weights, out first, out last);
+                return;
+            }
+
+            first = firstColor;
+            last = lastColor;
         }
 
         protected override void Capture(StylisticFogEffect component)
@@ -159,7 +165,7 @@ namespace CRC3D3.PostEffects.Plugin
                     "距離フォグ", setting.distanceRampPath, path => setting.distanceRampPath = path,
                     setting.distanceFirstColor, color => setting.distanceFirstColor = color,
                     setting.distanceLastColor, color => setting.distanceLastColor = color,
-                    setting.distanceSkyNightDensity, v => setting.distanceSkyNightDensity = v);
+                    setting.distanceSkyDensity);
 
                 DrawSlider(view, "到達距離", 0f, 1000f, 100f,
                     setting.distanceFogEndDistance, v => setting.distanceFogEndDistance = v);
@@ -188,7 +194,7 @@ namespace CRC3D3.PostEffects.Plugin
                     "高さフォグ", setting.heightRampPath, path => setting.heightRampPath = path,
                     setting.heightFirstColor, color => setting.heightFirstColor = color,
                     setting.heightLastColor, color => setting.heightLastColor = color,
-                    setting.heightSkyNightDensity, v => setting.heightSkyNightDensity = v);
+                    setting.heightSkyDensity);
 
                 DrawSlider(view, "基準の高さ", -10f, 10f, 0f,
                     setting.heightFogBaseHeight, v => setting.heightFogBaseHeight = v);
@@ -232,8 +238,7 @@ namespace CRC3D3.PostEffects.Plugin
             System.Action<Color> onFirstColorChanged,
             Color lastColor,
             System.Action<Color> onLastColorChanged,
-            float skyNightDensity,
-            System.Action<float> onSkyNightDensityChanged)
+            SkyFogDensity skyDensity)
         {
             if (source == StylisticFogEffect.ColorSource.TextureRamp)
             {
@@ -249,17 +254,18 @@ namespace CRC3D3.PostEffects.Plugin
 
             if (source == StylisticFogEffect.ColorSource.Sky)
             {
-                DrawSlider(view, "開始の濃さ", 0f, 1f, DefaultFirstColor.a, firstColor.a, v =>
-                {
-                    firstColor.a = v;
-                    onFirstColorChanged(firstColor);
-                });
-                DrawSlider(view, "終了の濃さ", 0f, 1f, DefaultLastColor.a, lastColor.a, v =>
-                {
-                    lastColor.a = v;
-                    onLastColorChanged(lastColor);
-                });
-                DrawSlider(view, "夜の濃さの倍率", 0f, 1f, 1f, skyNightDensity, onSkyNightDensityChanged);
+                DrawSlider(view, "昼の開始の濃さ", 0f, 1f, SkyFogDensity.DefaultFirst,
+                    skyDensity.dayFirst, v => skyDensity.dayFirst = v);
+                DrawSlider(view, "昼の終了の濃さ", 0f, 1f, SkyFogDensity.DefaultLast,
+                    skyDensity.dayLast, v => skyDensity.dayLast = v);
+                DrawSlider(view, "朝夕の開始の濃さ", 0f, 1f, SkyFogDensity.DefaultFirst,
+                    skyDensity.twilightFirst, v => skyDensity.twilightFirst = v);
+                DrawSlider(view, "朝夕の終了の濃さ", 0f, 1f, SkyFogDensity.DefaultLast,
+                    skyDensity.twilightLast, v => skyDensity.twilightLast = v);
+                DrawSlider(view, "夜の開始の濃さ", 0f, 1f, SkyFogDensity.DefaultFirst,
+                    skyDensity.nightFirst, v => skyDensity.nightFirst = v);
+                DrawSlider(view, "夜の終了の濃さ", 0f, 1f, SkyFogDensity.DefaultLast,
+                    skyDensity.nightLast, v => skyDensity.nightLast = v);
                 return;
             }
 
