@@ -78,6 +78,7 @@ namespace CRC3D3.PostEffects.Plugin
             }
             _opaquePass.ReleaseTemporaries();
             _postPass.ReleaseTemporaries();
+            LegacyEffectPass.ReleaseKeepAlphaMaterial();
             ResetRequestedInputs();
             DepthNormalsSupplier.ReleaseAll();
             DepthCopy.Release();

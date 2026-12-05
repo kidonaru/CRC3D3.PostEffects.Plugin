@@ -14,7 +14,7 @@
   - 実機確認（スロット 3、DLL a5479847…）: 起動時 `_64Bits`。`reduceBanding` OFF・「有効」OFF・`pluginEnabled` OFF のどれでも `_32Bits` に戻る。`normalSource` を Urp にすると不透明の後の段（GI・環境遮蔽・フォグ）の `useUrpNormals` が true、Depth で false。ポスト処理後の段は `SeparatedBloomEffect, GTToneMapEffect` でディザは無い。「その他」に `gameEffect,renderScale,motionBlur,antialiasing,…`。設定タブに 2 項目が出る。このプラグインの例外のログは無い
 - 計画外の変更（2026-12-05、ユーザーの依頼）: GPU 負荷を下げた。標準ブルームの分離描画を全画面の描画 1 回にまとめ、GI の色の前処理を半解像度にした。下の「GPU 負荷の削減」を参照
 - テスト件数: 305
-- 最後に実機確認が通った時点: 2026-12-05 GPU 負荷の削減（スロット 3 の屋内、2560×1440）
+- 最後に実機確認が通った時点: 2026-12-06 被写界深度で撮影するとキャラが黒くなる件の修正（スロット 3 の屋内、2560×1440）
 
 ## 計画の状態
 
@@ -33,6 +33,15 @@
 ## 進行中の計画の Task
 
 完了した Task は「完了」とコミットのハッシュを書く。途中で止めた Task は、どの Step まで終えたかを書く。
+
+### 被写界深度で撮影するとキャラが黒くなる（2026-12-06、不具合の修正）
+
+ユーザーの報告。撮影モードの写真（`ScreenshotCamera.TryCaptureScreen` → `ScreenCapture.CaptureScreenshotAsTexture`）は RGB が画面どおりで、アルファだけが欠けていた。DoF は CoC を色のアルファに書いたまま出力し、`LegacyEffectPass` が 4 チャンネルとも色バッファへ書き戻していた。64bit の色バッファ（`reduceBanding`、ARGBHalf）ではそれが画面のアルファに残り、ピントの合ったキャラ（CoC≒0）が透けて PNG と確認画面で黒く見える。32bit（R11G11B10）はアルファが無いので出ない。
+
+- 修正: 書き戻しを `CopyColorKeepAlphaUrp`（`ColorMask RGB`）で行い、色バッファに残っている元のアルファを保つ。シェーダーが読めなければ従来の Blit。材質は `LegacyEffectHost.Uninstall` で破棄する。バンドル `crcposteffects` を作り直した（19dad13a…）
+- 実機確認（スロット 3 の屋内、2560×1440、DLL 6e9dce2e…・バンドル 19dad13a…、配備先とハッシュ一致）: 修正前の DLL の撮影でアルファ 0〜255（撮影モードの夜の広場）、DoF だけを切ると全面 255。修正後の同じ DLL で、書き戻しの材質を `Hidden/BlitCopy` に差し替えるとアルファ 255 未満が 244 万画素、修正版の材質で 0。RGB の差はキャラのアニメーションの範囲だけ。DoF のピントがメイドの頭に追従していて場面にメイドがいないと、画面全体が奥のぼけ（アルファ 1）になり差が出ないので、焦点距離を 7m にして確かめた
+- その後の code-review の指摘で材質の破棄を足した DLL は未配備（描画の経路は同じ）
+- テスト 305 件。code-review（Codex）: 機能面 LOW 1 件（材質の破棄）を取り込み、可読性は指摘なし
 
 ### GPU 負荷の削減（2026-12-05、計画なしの小さな変更）
 

@@ -17,6 +17,9 @@ namespace CRC3D3.PostEffects.Plugin
 
         public readonly EnqueueTicket ticket = new EnqueueTicket();
 
+        private const string KeepAlphaShaderAsset = "CopyColorKeepAlphaUrp";
+        private static Material _keepAlphaMaterial;
+
         private RenderTexture _tempA;
         private RenderTexture _tempB;
 
@@ -123,7 +126,17 @@ namespace CRC3D3.PostEffects.Plugin
                     dst = swap;
                 }
 
-                cmd.Blit(src, colorTarget);
+                // 4 チャンネルとも写す形は採らない。DoF などはアルファを作業用に使い (CoC)、64bit の色バッファでは
+                // それが撮影画像のアルファに残ってキャラが透ける
+                var keepAlpha = KeepAlphaMaterial();
+                if (keepAlpha != null)
+                {
+                    cmd.Blit(src, colorTarget, keepAlpha);
+                }
+                else
+                {
+                    cmd.Blit(src, colorTarget);
+                }
                 // 即時の Graphics.Blit と cmd.Blit は描画先を変えたままにする。
                 // URP は自分の記録と同じ描画先なら再設定を省くため、戻さないと後続の描画が別の RT へ向かう
                 cmd.SetRenderTarget(colorTarget, renderer.cameraDepthTargetHandle);
@@ -133,6 +146,30 @@ namespace CRC3D3.PostEffects.Plugin
             finally
             {
                 CommandBufferPool.Release(cmd);
+            }
+        }
+
+        /// <summary>RGB だけを書く書き戻し用の材質。シェーダーが読めなければ null</summary>
+        private static Material KeepAlphaMaterial()
+        {
+            if (_keepAlphaMaterial == null)
+            {
+                var shader = EffectShaders.GetShader(EffectShaders.CrcPostEffects, KeepAlphaShaderAsset);
+                if (shader != null)
+                {
+                    _keepAlphaMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
+                }
+            }
+            return _keepAlphaMaterial;
+        }
+
+        /// <summary>書き戻し用の材質を破棄する。何度呼んでもよく、次の描画で作り直す</summary>
+        public static void ReleaseKeepAlphaMaterial()
+        {
+            if (_keepAlphaMaterial != null)
+            {
+                UnityEngine.Object.DestroyImmediate(_keepAlphaMaterial);
+                _keepAlphaMaterial = null;
             }
         }
 
