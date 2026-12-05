@@ -204,6 +204,7 @@ namespace CRC3D3.PostEffects.Plugin
             LegacyEffectHost.instance.Uninstall();
             GameHotkeyGuard.Uninstall();
             TaaJitterRestorer.Uninstall();
+            GameBloomPrecisionPatch.Uninstall();
             SceneManager.sceneLoaded -= OnChangedSceneLevel;
             EditorStateClient.Unsubscribe(OnEditorEnabledChanged);
         }
@@ -237,6 +238,7 @@ namespace CRC3D3.PostEffects.Plugin
             LegacyEffectHost.instance.Install();
             GameHotkeyGuard.Install();
             TaaJitterRestorer.Install();
+            GameBloomPrecisionPatch.Install();
 
             // 他プラグインの編集状態に追従する口。CRC には連携先が無く、HostClients の実装は何もしない
             EditorStateClient.Subscribe(OnEditorEnabledChanged);
