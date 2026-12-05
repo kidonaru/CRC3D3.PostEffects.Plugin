@@ -5,11 +5,9 @@ using UnityEngine.Rendering.Universal;
 namespace CRC3D3.PostEffects.Plugin
 {
     /// <summary>
-    /// 「描画設定」の行。オンオフのトグルを持たず、「階調の段差を抑える」と「法線の作り方」を並べる。
-    /// effectEnabled は「階調の段差を抑える」の ON/OFF。ON の間、今の URP アセットの hdrColorBufferPrecision を
-    /// 64bit にし、所有しなくなったら元へ戻す。HDR を使わない URP アセットでは色バッファが 8bit になり効かないので所有しない。
-    /// ディザを選んだときだけ DitherEffect を有効にし、ポスト処理後の段の最後で掛ける。
-    /// 法線の作り方は、法線を使うエフェクトが有効な間だけ効く
+    /// 「階調の段差を抑える」と「法線の作り方」を編集する、行のトグルを持たない「描画設定」の行。
+    /// effectEnabled は「階調の段差を抑える」だけの ON/OFF で、法線の作り方は法線を使うエフェクトにだけ効く。
+    /// URP アセットの精度を所有するのは highPrecision が ON で HDR を使う URP アセットのときだけで、手放すときに元へ戻す
     /// </summary>
     public class RenderSettingController : EffectControllerBase<DitherEffect, BandingSetting>
     {
