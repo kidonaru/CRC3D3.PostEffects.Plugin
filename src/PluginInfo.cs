@@ -8,7 +8,7 @@ namespace CRC3D3.PostEffects.Plugin
         public const string PluginName = "PostEffects";
         // dll 名と揃える (BepInEx のプラグイン一覧・ログ表記に使われる)
         public const string PluginFullName = "CRC3D3." + PluginName + ".Plugin";
-        public const string PluginVersion = "0.3.0";
+        public const string PluginVersion = "0.3.1";
         public const string WindowName = PluginName + " " + PluginVersion;
 
         public readonly static byte[] Icon = Convert.FromBase64String(
