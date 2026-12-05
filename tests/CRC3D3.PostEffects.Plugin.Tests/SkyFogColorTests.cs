@@ -88,7 +88,7 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             var density = new SkyFogDensity { nightFirst = value, nightLast = value };
             SkyFogColor.Resolve(Sky, density, Night, out var first, out var last);
             Assert.Equal(SkyFogDensity.DefaultFirst, first.a, 4);
-            Assert.Equal(SkyFogDensity.DefaultLast, last.a, 4);
+            Assert.Equal(SkyFogDensity.DefaultNightLast, last.a, 4);
         }
 
         [Fact]

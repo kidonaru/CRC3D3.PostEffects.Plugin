@@ -256,15 +256,15 @@ namespace CRC3D3.PostEffects.Plugin
             {
                 DrawSlider(view, "昼の開始の濃さ", 0f, 1f, SkyFogDensity.DefaultFirst,
                     skyDensity.dayFirst, v => skyDensity.dayFirst = v);
-                DrawSlider(view, "昼の終了の濃さ", 0f, 1f, SkyFogDensity.DefaultLast,
+                DrawSlider(view, "昼の終了の濃さ", 0f, 1f, SkyFogDensity.DefaultDayLast,
                     skyDensity.dayLast, v => skyDensity.dayLast = v);
                 DrawSlider(view, "朝夕の開始の濃さ", 0f, 1f, SkyFogDensity.DefaultFirst,
                     skyDensity.twilightFirst, v => skyDensity.twilightFirst = v);
-                DrawSlider(view, "朝夕の終了の濃さ", 0f, 1f, SkyFogDensity.DefaultLast,
+                DrawSlider(view, "朝夕の終了の濃さ", 0f, 1f, SkyFogDensity.DefaultTwilightLast,
                     skyDensity.twilightLast, v => skyDensity.twilightLast = v);
                 DrawSlider(view, "夜の開始の濃さ", 0f, 1f, SkyFogDensity.DefaultFirst,
                     skyDensity.nightFirst, v => skyDensity.nightFirst = v);
-                DrawSlider(view, "夜の終了の濃さ", 0f, 1f, SkyFogDensity.DefaultLast,
+                DrawSlider(view, "夜の終了の濃さ", 0f, 1f, SkyFogDensity.DefaultNightLast,
                     skyDensity.nightLast, v => skyDensity.nightLast = v);
                 return;
             }

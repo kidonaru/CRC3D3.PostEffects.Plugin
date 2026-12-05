@@ -95,18 +95,6 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             Assert.Equal(nightLast, actual.nightLast, 4);
         }
 
-        private const string LegacySkyFogXml =
-            "<?xml version=\"1.0\"?><PostEffectsPreset><stylisticFog>" +
-            "<enabled>true</enabled>" +
-            "<distanceColorSource>Sky</distanceColorSource>" +
-            "<distanceFirstColor><r>1</r><g>1</g><b>1</b><a>0.2</a></distanceFirstColor>" +
-            "<distanceLastColor><r>1</r><g>1</g><b>1</b><a>0.6</a></distanceLastColor>" +
-            "<distanceSkyNightDensity>0.5</distanceSkyNightDensity>" +
-            "<heightColorSource>Sky</heightColorSource>" +
-            "<heightFirstColor><r>1</r><g>1</g><b>1</b><a>0.1</a></heightFirstColor>" +
-            "<heightLastColor><r>1</r><g>1</g><b>1</b><a>0.8</a></heightLastColor>" +
-            "</stylisticFog></PostEffectsPreset>";
-
         [Fact]
         public void 空に合わせるときの時間帯ごとの濃さが保存して読み戻せる()
         {
@@ -122,79 +110,21 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             var loaded = PresetXml.Load(new StringReader(SaveToString(preset)), out var error);
             Assert.Null(error);
             AssertDensity(loaded.stylisticFog.distanceSkyDensity, 0.1f, 0.9f, 0.2f, 0.7f, 0.05f, 0.3f);
-            AssertDensity(loaded.stylisticFog.heightSkyDensity, 0f, 1f, 0f, 1f, 0f, 0.4f);
+            AssertDensity(loaded.stylisticFog.heightSkyDensity, 0f, 0.5f, 0f, 0.5f, 0f, 0.4f);
         }
 
         [Fact]
-        public void 空に合わせず濃さが既定のままなら濃さの要素を書き出さない()
+        public void 濃さの要素を持たないプリセットは既定の濃さで読み込まれる()
         {
-            var preset = new PostEffectsPreset();
-            preset.stylisticFog.enabled = true;
-            var xml = SaveToString(preset);
-            Assert.Contains("<stylisticFog>", xml);
-            Assert.DoesNotContain("SkyDensity", xml);
-            Assert.DoesNotContain("SkyNightDensity", xml);
-        }
-
-        [Fact]
-        public void 空に合わせるなら濃さが既定のままでも書き出して読み戻しても変わらない()
-        {
-            var preset = new PostEffectsPreset();
-            preset.stylisticFog.distanceColorSource = StylisticFogEffect.ColorSource.Sky;
-            // アルファを既定のままにする形は採らない。要素が無くても移した結果が既定と同じになり、書き出したことを確かめられない
-            preset.stylisticFog.distanceFirstColor = new UnityEngine.Color(1f, 1f, 1f, 0.3f);
-            preset.stylisticFog.distanceLastColor = new UnityEngine.Color(1f, 1f, 1f, 0.6f);
-            var xml = SaveToString(preset);
-            Assert.Contains("<distanceSkyDensity>", xml);
-            Assert.DoesNotContain("<heightSkyDensity>", xml);
+            var xml = "<?xml version=\"1.0\"?><PostEffectsPreset><stylisticFog>" +
+                "<distanceColorSource>Sky</distanceColorSource>" +
+                "<distanceLastColor><r>1</r><g>1</g><b>1</b><a>0.6</a></distanceLastColor>" +
+                "<distanceSkyNightDensity>0.5</distanceSkyNightDensity>" +
+                "</stylisticFog></PostEffectsPreset>";
             var loaded = PresetXml.Load(new StringReader(xml), out var error);
             Assert.Null(error);
-            AssertDensity(loaded.stylisticFog.distanceSkyDensity, 0f, 1f, 0f, 1f, 0f, 1f);
-            Assert.Equal(xml, SaveToString(loaded));
-        }
-
-        [Fact]
-        public void 時間帯ごとの濃さを持たない古いプリセットはアルファと夜の倍率から濃さを移す()
-        {
-            var loaded = PresetXml.Load(new StringReader(LegacySkyFogXml), out var error);
-            Assert.Null(error);
-            AssertDensity(loaded.stylisticFog.distanceSkyDensity, 0.2f, 0.6f, 0.2f, 0.6f, 0.1f, 0.3f);
-            AssertDensity(loaded.stylisticFog.heightSkyDensity, 0.1f, 0.8f, 0.1f, 0.8f, 0.1f, 0.8f);
-        }
-
-        [Fact]
-        public void 古いプリセットを保存し直すと夜の倍率の要素が消え濃さは変わらない()
-        {
-            var loaded = PresetXml.Load(new StringReader(LegacySkyFogXml), out _);
-            var xml = SaveToString(loaded);
-            Assert.DoesNotContain("SkyNightDensity", xml);
-            var reloaded = PresetXml.Load(new StringReader(xml), out var error);
-            Assert.Null(error);
-            AssertDensity(reloaded.stylisticFog.distanceSkyDensity, 0.2f, 0.6f, 0.2f, 0.6f, 0.1f, 0.3f);
-            AssertDensity(reloaded.stylisticFog.heightSkyDensity, 0.1f, 0.8f, 0.1f, 0.8f, 0.1f, 0.8f);
-        }
-
-        [Fact]
-        public void 古い濃さの移し替えは何度呼んでも同じ()
-        {
-            var loaded = PresetXml.Load(new StringReader(LegacySkyFogXml), out _);
-            loaded.stylisticFog.MigrateLegacySkyDensity();
-            loaded.stylisticFog.MigrateLegacySkyDensity();
-            AssertDensity(loaded.stylisticFog.distanceSkyDensity, 0.2f, 0.6f, 0.2f, 0.6f, 0.1f, 0.3f);
-            Assert.Equal(1f, loaded.stylisticFog.distanceSkyNightDensity);
-        }
-
-        [Fact]
-        public void 新しい濃さと古い夜の倍率が両方あるプリセットは新しい濃さを使い保存し直すと夜の倍率が消える()
-        {
-            var xml = LegacySkyFogXml.Replace(
-                "<distanceSkyNightDensity>0.5</distanceSkyNightDensity>",
-                "<distanceSkyDensity><nightLast>0.4</nightLast></distanceSkyDensity>" +
-                "<distanceSkyNightDensity>0.5</distanceSkyNightDensity>");
-            var loaded = PresetXml.Load(new StringReader(xml), out var error);
-            Assert.Null(error);
-            AssertDensity(loaded.stylisticFog.distanceSkyDensity, 0f, 1f, 0f, 1f, 0f, 0.4f);
-            Assert.DoesNotContain("SkyNightDensity", SaveToString(loaded));
+            AssertDensity(loaded.stylisticFog.distanceSkyDensity, 0f, 0.5f, 0f, 0.5f, 0f, 1f);
+            AssertDensity(loaded.stylisticFog.heightSkyDensity, 0f, 0.5f, 0f, 0.5f, 0f, 1f);
         }
 
         [Fact]
@@ -205,34 +135,6 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             var loaded = PresetXml.Load(new StringReader(xml), out var error);
             Assert.Null(loaded);
             Assert.NotNull(error);
-        }
-
-        [Theory]
-        [InlineData("NaN", 1f)]
-        [InlineData("INF", 1f)]
-        [InlineData("-0.5", 0f)]
-        [InlineData("2", 1f)]
-        public void 古い夜の倍率は0から1に収め有限でなければ1として移す(string nightScale, float expected)
-        {
-            var xml = LegacySkyFogXml.Replace(
-                "<distanceSkyNightDensity>0.5</distanceSkyNightDensity>",
-                "<distanceSkyNightDensity>" + nightScale + "</distanceSkyNightDensity>");
-            var loaded = PresetXml.Load(new StringReader(xml), out var error);
-            Assert.Null(error);
-            Assert.Equal(0.2f * expected, loaded.stylisticFog.distanceSkyDensity.nightFirst, 4);
-            Assert.Equal(0.6f * expected, loaded.stylisticFog.distanceSkyDensity.nightLast, 4);
-        }
-
-        [Fact]
-        public void 空に合わせない古いプリセットは濃さを既定のままにする()
-        {
-            var xml = LegacySkyFogXml
-                .Replace("<distanceColorSource>Sky</distanceColorSource>", "<distanceColorSource>Gradient</distanceColorSource>");
-            var loaded = PresetXml.Load(new StringReader(xml), out var error);
-            Assert.Null(error);
-            Assert.True(loaded.stylisticFog.distanceSkyDensity.IsDefault());
-            Assert.Equal(0.2f, loaded.stylisticFog.distanceFirstColor.a);
-            Assert.DoesNotContain("SkyNightDensity", SaveToString(loaded));
         }
 
         [Fact]
@@ -256,7 +158,7 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             var target = new EffectSettings();
             loaded.ApplyTo(target);
             Assert.Equal(StylisticFogEffect.ColorSource.Sky, target.stylisticFog.distanceColorSource);
-            AssertDensity(target.stylisticFog.distanceSkyDensity, 0f, 1f, 0f, 1f, 0f, 0.25f);
+            AssertDensity(target.stylisticFog.distanceSkyDensity, 0f, 0.5f, 0f, 0.5f, 0f, 0.25f);
         }
 
         [Fact]

@@ -17,9 +17,9 @@ namespace CRC3D3.PostEffects.Plugin
                 Sanitize(density.nightFirst, SkyFogDensity.DefaultFirst),
                 weights));
             last = WithAlpha(sky, TimeOfDayBlend.Blend(
-                Sanitize(density.dayLast, SkyFogDensity.DefaultLast),
-                Sanitize(density.twilightLast, SkyFogDensity.DefaultLast),
-                Sanitize(density.nightLast, SkyFogDensity.DefaultLast),
+                Sanitize(density.dayLast, SkyFogDensity.DefaultDayLast),
+                Sanitize(density.twilightLast, SkyFogDensity.DefaultTwilightLast),
+                Sanitize(density.nightLast, SkyFogDensity.DefaultNightLast),
                 weights));
         }
 
