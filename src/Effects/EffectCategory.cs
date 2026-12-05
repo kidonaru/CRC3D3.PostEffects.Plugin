@@ -13,6 +13,7 @@ namespace CRC3D3.PostEffects.Plugin
         Lens,
         Fog,
         Other,
+        RenderSetting,
     }
 
     public static class EffectCategoryExtensions
@@ -29,6 +30,7 @@ namespace CRC3D3.PostEffects.Plugin
                 case EffectCategory.Lens: return "レンズ・歪み";
                 case EffectCategory.Fog: return "フォグ・遮蔽";
                 case EffectCategory.Other: return "その他";
+                case EffectCategory.RenderSetting: return "描画設定";
                 default: return category.ToString();
             }
         }

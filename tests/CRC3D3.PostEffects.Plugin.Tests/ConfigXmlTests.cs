@@ -68,19 +68,20 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             Assert.True(loaded.pluginEnabled);
             Assert.Equal("Alt+P", loaded.GetKeyName(KeyBindType.PluginToggle));
             Assert.Equal(Config.DefaultStartupPresetName, loaded.startupPresetName);
-            Assert.Equal(NormalSource.Depth, loaded.normalSource);
         }
 
         [Fact]
-        public void SaveThenLoad_RoundTripsUrpNormalSource()
+        public void 法線の作り方を持つ古い設定も読めて保存し直すと消える()
         {
-            var config = new Config { normalSource = NormalSource.Urp };
-            var sw = new StringWriter();
-            ConfigXml.Save(config, sw);
-            Assert.Contains("<normalSource>Urp</normalSource>", sw.ToString());
-            var loaded = ConfigXml.Load(new StringReader(sw.ToString()), out var error);
+            // 法線の作り方はプリセットへ移したので、古い設定に残った値は読み捨てる
+            var xml = "<?xml version=\"1.0\"?><Config><normalSource>Urp</normalSource><pluginEnabled>false</pluginEnabled></Config>";
+            var loaded = ConfigXml.Load(new StringReader(xml), out var error);
             Assert.Null(error);
-            Assert.Equal(NormalSource.Urp, loaded.normalSource);
+            Assert.False(loaded.pluginEnabled);
+
+            var sw = new StringWriter();
+            ConfigXml.Save(loaded, sw);
+            Assert.DoesNotContain("normalSource", sw.ToString());
         }
     }
 }

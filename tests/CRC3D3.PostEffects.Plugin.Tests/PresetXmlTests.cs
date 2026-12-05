@@ -517,6 +517,7 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         [InlineData("renderScale")]
         [InlineData("globalIllumination")]
         [InlineData("banding")]
+        [InlineData("normals")]
         public void Preset_HasFieldForPortedEffect(string id)
         {
             Assert.NotNull(typeof(PostEffectsPreset).GetField(id));
@@ -723,6 +724,38 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             var defaults = new PostEffectsPreset();
             defaults.CaptureFrom(new EffectSettings());
             Assert.DoesNotContain("<banding>", SaveToString(defaults));
+        }
+
+        [Fact]
+        public void 法線の作り方の要素を持たないプリセットは深度から復元で読み込まれる()
+        {
+            const string xml = "<?xml version=\"1.0\"?><PostEffectsPreset><sepia><enabled>true</enabled></sepia></PostEffectsPreset>";
+            var loaded = PresetXml.Load(new StringReader(xml), out var error);
+
+            Assert.Null(error);
+            Assert.Equal(NormalSource.Depth, loaded.normals.source);
+        }
+
+        [Fact]
+        public void 法線の作り方がプリセットへの取り込みと保存と適用で往復し既定のままなら書き出さない()
+        {
+            var source = new EffectSettings();
+            source.normals.source = NormalSource.Urp;
+            var preset = new PostEffectsPreset();
+            preset.CaptureFrom(source);
+            var xml = SaveToString(preset);
+            Assert.Contains("<normals>", xml);
+            Assert.Contains("<source>Urp</source>", xml);
+
+            var target = new EffectSettings();
+            PresetXml.Load(new StringReader(xml), out var error).ApplyTo(target);
+
+            Assert.Null(error);
+            Assert.Equal(NormalSource.Urp, target.normals.source);
+
+            var defaults = new PostEffectsPreset();
+            defaults.CaptureFrom(new EffectSettings());
+            Assert.DoesNotContain("<normals>", SaveToString(defaults));
         }
     }
 }

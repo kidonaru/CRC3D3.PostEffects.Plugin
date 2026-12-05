@@ -153,7 +153,6 @@ namespace CRC3D3.PostEffects.Plugin
 
             Add(EffectCategory.Other, nameof(EffectSettings.gameEffect), new GameEffectController());
             Add(EffectCategory.Other, nameof(EffectSettings.renderScale), new RenderScaleController());
-            Add(EffectCategory.Other, nameof(EffectSettings.banding), new BandingController());
             Add(EffectCategory.Other, nameof(EffectSettings.motionBlur), new MotionBlurController());
             Add(EffectCategory.Other, nameof(EffectSettings.antialiasing), new AntialiasingController());
             Add(EffectCategory.Other, nameof(EffectSettings.filmicLetterBox), new FilmicLetterBoxController());
@@ -161,6 +160,9 @@ namespace CRC3D3.PostEffects.Plugin
             Add(EffectCategory.Other, nameof(EffectSettings.casSharpen), new CasSharpenController());
             Add(EffectCategory.Other, nameof(EffectSettings.maidHide), new MaidHideController());
             Add(EffectCategory.Other, nameof(EffectSettings.rimlight), new RimlightController());
+
+            Add(EffectCategory.RenderSetting, nameof(EffectSettings.banding), new BandingController());
+            Add(EffectCategory.RenderSetting, nameof(EffectSettings.normals), new NormalsController());
         }
 
         private void Add(EffectCategory category, string id, EffectControllerBase controller)

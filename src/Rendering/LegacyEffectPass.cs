@@ -40,13 +40,13 @@ namespace CRC3D3.PostEffects.Plugin
 
         /// <summary>
         /// input を記録し、要る分だけ URP に頼む。深度が要れば深度テクスチャを、
-        /// 法線が要り Config.normalSource が Urp なら法線テクスチャも頼む
+        /// 法線が要り EffectSettings の normals.source が Urp なら法線テクスチャも頼む
         /// </summary>
         public void SetRequestedInput(DepthInput input)
         {
             requestedInput = input;
             useUrpNormals = (input & DepthInput.Normals) != 0 &&
-                ConfigManager.instance.config.normalSource == NormalSource.Urp;
+                EffectSettings.instance.normals.source == NormalSource.Urp;
 
             var passInput = ScriptableRenderPassInput.None;
             if ((input & DepthInput.Depth) != 0)

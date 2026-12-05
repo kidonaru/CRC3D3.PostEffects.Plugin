@@ -10,16 +10,6 @@ namespace CRC3D3.PostEffects.Plugin
         PluginToggle,
     }
 
-    /// <summary>深度法線 (_CameraDepthNormalsTexture) の法線の作り方</summary>
-    [XmlType("NormalSource")]
-    public enum NormalSource
-    {
-        /// <summary>URP の法線プリパスを使い、法線の無い画素だけ深度から復元する</summary>
-        Urp,
-        /// <summary>全画素を深度から復元する</summary>
-        Depth,
-    }
-
     public class Config
     {
         public static readonly int CurrentVersion = 1;
@@ -44,9 +34,6 @@ namespace CRC3D3.PostEffects.Plugin
 
         // 色1/色2 を持つエフェクトの簡易表示。色2 は色1 の RGB を流用し、不透明度だけを編集する
         public bool simpleGradientColor = false;
-
-        // プリセットに入れる形は採らない。環境の不具合を避ける設定なので、プリセットを読むたびに変わると避けられない
-        public NormalSource normalSource = NormalSource.Depth;
 
         /// <summary>固定プリセットの名前。PresetManager.DefaultPresetName はこの値を返す</summary>
         public const string DefaultPresetName = "デフォルト";
