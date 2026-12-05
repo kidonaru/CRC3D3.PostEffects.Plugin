@@ -7,8 +7,9 @@
 
 - 進行中の計画: 階調の段差を抑える（`docs/superpowers/plans/2026-12-05-banding-dither.md`）。Unit 1〜6 完了（Unit 5 の live 2・7 の一部は不合格で、原因はゲームのブルーム。ユーザーの判断でこのまま出す。サンプルCRC で ON）。間接光（画面空間 GI）（`docs/superpowers/plans/2026-12-04-screen-space-gi.md`）は Unit 1〜5 完了（Unit 5 の `docs-review` は依頼元が通す）。URP の機能を使った画質向上（`docs/superpowers/plans/2026-12-03-urp-native-quality.md`）は Unit 1〜4 完了で、判断待ちの項目が残る
 - 次にやること: 間接光の Unit 5 の `docs-review`（依頼元）。リリース（バージョン上げ・変更履歴・公開）はユーザーの指示を待つ。ドキュメントサイト（`CRC3D3.Docs`）の間接光の説明はコミット済みで push していないので、リリースに合わせて push する。URP の画質向上の判断待ちの項目もユーザーに決めてもらう。ドキュメントサイトの階調の説明はまだ書いていない（`CRC3D3.Docs` はこの計画の範囲外）
-- テスト件数: 307
-- 最後に実機確認が通った時点: 2026-12-05 階調の段差を抑える Unit 5（スロット 2 の砂浜）
+- 計画外の変更（2026-12-05）: カテゴリ「描画設定」を足し、「階調の段差を抑える」と「法線の作り方」（プリセットの設定にした）を置いた。下の「描画設定のカテゴリと法線の作り方のプリセット化」を参照
+- テスト件数: 310
+- 最後に実機確認が通った時点: 2026-12-05 描画設定のカテゴリと法線の作り方のプリセット化（スロット 2 の砂浜）
 
 ## 計画の状態
 
@@ -27,6 +28,25 @@
 ## 進行中の計画の Task
 
 完了した Task は「完了」とコミットのハッシュを書く。途中で止めた Task は、どの Step まで終えたかを書く。
+
+### 描画設定のカテゴリと法線の作り方のプリセット化（2026-12-05、計画なしの小さな変更）
+
+ユーザーの判断で決めた形: 新しいカテゴリ「描画設定」（`EffectCategory.RenderSetting`、「その他」の後）に「階調の段差を抑える」（「その他」から移した）と「法線の作り方」を置く。ほかは動かさない。法線の作り方はプリセットごとの設定（`EffectSettings`・`PostEffectsPreset` の `normals`、XML は `<normals><source>Urp</source></normals>`、省略で `Depth`）にし、`Config.normalSource` は消した（移行しない。古い設定の `<normalSource>` は読み捨てる）。
+
+| 項目 | 状態 | コミット | メモ |
+|---|---|---|---|
+| コード・テスト | 完了 | 1e319a8 | `NormalsSetting`（`NormalSource` もここへ移した）・`NormalsController`、`EffectControllerBase.hasEnabledToggle`（既定 true。false の行はトグルの代わりに名前のラベルを出し、設定項目とリセットを常に出す。`effectEnabled` は常に false）。`LegacyEffectPass` は `EffectSettings.instance.normals.source` を読む。設定タブのコンボは消した。ビルド警告 0、テスト 310 件（+3: プリセットの往復・要素なしで Depth・`Preset_HasFieldForPortedEffect` の `normals`。`normalSource` の往復のテストは、古い設定の `<normalSource>` を読み捨てるテストに置き換えた） |
+| 文書 | 完了 | fcd5b64 | README の「法線の作り方」「階調の段差を抑える」の置き場所、`docs/crc-porting-notes.md` の法線の選び方 |
+
+#### 実機確認（2026-12-05、DLL 07d4f568…（配備先とハッシュ一致）、スロット 2 の砂浜、2560×1440）
+
+- 古い設定: 配備前の `BepInEx\config\PostEffects.xml` に `<normalSource>Depth</normalSource>` が残っていた。起動後もウィンドウの位置（1892, 177）と起動時プリセット（サンプルCRC）を読めていて、起動時の保存で `normalSource` の要素が消えた。ログに例外なし
+- UI 合格。カテゴリ「描画設定」に「階調の段差を抑える」（トグル）と「法線の作り方」（チェックボックスの無いラベル + リセット、下にコンボ「深度から復元」/「URP の法線」）が並ぶ（`capture-1796430208141-4ffa5d.png`、Urp の表示は `capture-1796430256882-e3aaec.png`。どちらも `C:\Users\kidon\.claude\plugins\data\crc3d3-devbridge-crc3d3-devbridge\screenshots\`）。設定タブは UI 倍率だけ（`capture-1796430212036-03d876.png`）。合成入力が届かないので、カテゴリとコンボの選択は eval で代えた
+- 法線の切り替え合格。サンプルCRC（環境遮蔽・GI が有効）で `normals.source = Urp` にすると、不透明の後の段のパスが `requestedInput` DepthNormals・`useUrpNormals` true・`input` Depth, Normal。`Depth` に戻すと `useUrpNormals` false・`input` Depth
+- プリセットの往復合格。Urp で一時プリセット `zz_normals_test` を保存すると `<normals><source>Urp</source></normals>` が書かれ、サンプルCRC を読むと Depth、一時プリセットを読み直すと Urp に戻り、パスも `useUrpNormals` true。一時プリセットのファイルだけ消した
+- 法線の設定だけのとき合格。デフォルトを読んで `Urp` にすると、有効なエフェクトは 0 件、`lastEnqueuedFrame` は 6503 から進まない（frame 6644 で確認）。パスの `requestedInput` None、カメラは `depthTextureMode` None・`requiresDepthTexture` false
+- カテゴリのリセット（`ResetCategory(RenderSetting)`）で `normals.source` が Depth、`banding.enabled` が false に戻る
+- 終わりにサンプルCRC を読み直し、ウィンドウを閉じた（timeScale 1）
 
 ### 階調の段差を抑える（64bit とディザ）
 
@@ -449,7 +469,7 @@ DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を
 | `distanceFog` | 距離フォグ | Fog | 4 | 完了 |
 | `gameEffect` | ゲーム標準エフェクト無効化 | Other | 6 | 完了 |
 | `renderScale` | レンダースケール | Other | URP の機能を使った画質向上 | 完了 |
-| `banding` | 階調の段差を抑える | Other | 階調の段差を抑える | 完了（ゲームのブルームが ON の間は薄い段が残る。ユーザーの判断でこのまま） |
+| `banding` | 階調の段差を抑える | RenderSetting | 階調の段差を抑える | 完了（ゲームのブルームが ON の間は薄い段が残る。ユーザーの判断でこのまま） |
 | `motionBlur` | モーションブラー | Other | 2 | 完了 |
 | `antialiasing` | アンチエイリアス | Other | 2 | 完了 |
 | `filmicLetterBox` | レターボックス | Other | 2 | 完了 |
@@ -457,6 +477,7 @@ DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を
 | `casSharpen` | シャープネス | Other | 1 | 完了 |
 | `maidHide` | メイド非表示 | Other | 5 | 完了 |
 | `rimlight` | リムライト | Other | 4 | 完了 |
+| `normals` | 法線の作り方 | RenderSetting | 計画外（2026-12-05） | 完了（オンオフの無い設定。元は設定タブの `Config.normalSource`） |
 
 ## 裁定
 
@@ -678,6 +699,7 @@ DLL は 2 つ。2-0〜2-c と UI・性能の 1 回目は `TaaJitterRestorer` を
 - 2026-12-05 / ユーザーの判断（判断待ちから移した）/ 同梱プリセット「サンプルCRC」で「階調の段差を抑える」を ON にする（精度の上書きとディザの両方）。画面全体が少し明るくなることは承知のうえ
 - 2026-12-05 / 階調 code-review / 機能面・可読性とも APPROVE WITH COMMENTS。4 件すべて取り込んだ（ディザのシェーダーが取れないときの毎フレームの割り当て、監査の経路の画像の大きさの確かめと基準の画像の欠け、計測の道具の説明文）。シェーダーが null の間は毎フレーム取りに行く形は、ほかのエフェクトのコントローラーにも前からある
 - 2026-12-05 / サンプルCRC の GT トーンマップ / 64bit で丸めが無くなって明るくなった分を、ユーザーの依頼で GT トーンマップの値で寄せた。R11G11B10 への書き込みは常に 0 の方向へ丸める（0.30〜0.50 の 256 段で、B の上への丸め 0・下へ 231、平均 −0.91/255）ことを実機で確かめてある。3 視点（砂浜の空、街並み 2 方向。1 つはメイドが映る）で、OFF（元の値）との R・G・B の差の絶対値の平均が最小になる値を座標ごとの探索で求めた: maxBrightness 1.65→1.3、contrast 1.04→1、linearStart 0.58→0.64、linearLength 0.38→0.16、blackTightness 1.503→1.54。差の絶対値の平均は 8.37→約 6.0〜6.3（OFF 同士の揺れ 1.19）、符号付きの平均は R +3.6・G +6.9・B +11.4 → R +0.9・G +2.9・B +5.2。トーンカーブは 3 チャンネル共通なので、青だけ大きい丸めの差（空で B +5〜9）は残る
+- 2026-12-05 / ユーザーの判断 / カテゴリ「描画設定」を足し、「階調の段差を抑える」と「法線の作り方」を置く。ほかは動かさない。法線の作り方はプリセットごとの設定にし、`Config.normalSource` は移行せずに消す（2026-12-04 の「`Urp` は設定タブで選べるまま残す」を置き換える）。オンオフの無い行は `EffectControllerBase.hasEnabledToggle` で表し、`effectEnabled` を常に false にして、有効なエフェクトの数・パス・カメラに関わらないようにした
 
 ## ユーザーの判断待ち
 
