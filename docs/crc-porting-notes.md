@@ -387,7 +387,7 @@ CRC はフォワード描画で、キャラのシェーダーに GBuffer のパ�
      - **`GameBloomPrecisionPatch` が直す**。`URPBloomEffect` の入れ子の `CustomRenderPass.Draw` にある `CommandBuffer.GetTemporaryRT(int, int, int)`（既定の形式・Point・深度なしで確保する 3 引数の版）は 1 か所だけで、それがこの写し。Harmony の transpiler でこの呼び出しを自前の静的メソッドへ差し替え、prefix で読んだ `cameraTargetDescriptor.graphicsFormat` が `R16G16B16A16_SFloat` のときだけ同じ形式で確保する。32bit のときは元の 3 引数の呼び出しのまま
      - 写しの RT は `Shader.GetGlobalTexture("_ColorBuffer")` で読める（フレームの後も同じ一時 RT が返る）。パッチなしは `R8G8B8A8_UNorm`、パッチありの 64bit は `R16G16B16A16_SFloat`
      - ゲームの更新で、型・メソッドが消えたときや 3 引数の `GetTemporaryRT` が 1 か所でなくなったときは、警告を出してパッチを当てない（縞が残る元の動き）。起動ログに「ゲームのブルーム: 色バッファの写しの確保 1 か所を差し替えました」が出ていれば当たっている
-     - プラグインのブルームの LDR の作業バッファは既定の形式（8bit）のまま。「階調の段差を抑える」では直していない
+     - プラグインのブルーム（`BloomEffect`）の LDR の作業バッファも同じ原因で縞を足していた。入力が ARGBHalf のときは `ARGB64`（`R16G16B16A16_UNorm`）で確保する（`BloomEffect.LdrWorkFormat`）。UNorm なので 8bit と同じく [0, 1] に切り詰められ、Screen 合成の前提は変わらない。ARGBHalf は 1 を超える値が残って Screen 合成の式が破綻するので使わない。32bit の入力（R11G11B10）と ARGB64 が使えない環境では既定の形式（8bit）のまま
 - 64bit（ARGBHalf）の色バッファにはアルファがある。不透明の後の段の入力のアルファは 0.42〜1.71 になる（R11G11B10 では常に 1）。不透明の後の段のエフェクトのシェーダーは入力のアルファを素通しするだけで、RGB に使わない
 - ブルームの HDR の Auto は、参照元では入力の形式（ARGBHalf なら HDR）で決めていた。64bit にすると加算合成に切り替わり、空の青が頭打ちになった（空の矩形の B が全行同じ値）。CRC 版の Auto は常に LDR（合成は `screenBlendMode` のとおり）にした
 - ゲームの UI（uGUI）は最後の Blit の後に描かれるので、ポスト処理のエフェクトは掛からない

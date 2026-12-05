@@ -146,7 +146,9 @@ namespace CRC3D3.PostEffects.Plugin
             var doHdr = isHdr;
             // HDR で Screen 合成は採らない。1 を超える明るさで式が破綻し、色が反転する
             var blendMode = doHdr ? BloomScreenBlendMode.Add : screenBlendMode;
-            var format = doHdr ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.Default;
+            var format = doHdr
+                ? RenderTextureFormat.ARGBHalf
+                : LdrWorkFormat(source.format, SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB64));
             var highQuality = quality > BloomQuality.Cheap;
             var widthOverHeight = source.width / (float)source.height;
 
@@ -189,6 +191,18 @@ namespace CRC3D3.PostEffects.Plugin
                 RenderTexture.ReleaseTemporary(quarter);
                 RenderTexture.ReleaseTemporary(bloom);
             }
+        }
+
+        /// <summary>
+        /// LDR のときの作業バッファの形式を返す。入力が 64bit (ARGBHalf) で ARGB64 が使えるなら ARGB64、
+        /// ほかは既定の形式 (8bit)。どちらも [0, 1] に切り詰めるので、見え方は変わらず精度だけが変わる
+        /// </summary>
+        public static RenderTextureFormat LdrWorkFormat(RenderTextureFormat sourceFormat, bool argb64Supported)
+        {
+            // ARGBHalf は採らない。1 を超える値が残り、Screen 合成の式が破綻して明るい所の見え方が変わる
+            return sourceFormat == RenderTextureFormat.ARGBHalf && argb64Supported
+                ? RenderTextureFormat.ARGB64
+                : RenderTextureFormat.Default;
         }
 
         /// <summary>合成が Screen なら true (HDR では常に加算)</summary>
