@@ -23,7 +23,15 @@ namespace CRC3D3.PostEffects.Plugin
             typeof(CommandBuffer), nameof(CommandBuffer.GetTemporaryRT), new[] { typeof(int), typeof(int), typeof(int) });
 
         private static Harmony _harmony;
+
+        /// <summary>
+        /// 今の Draw の呼び出しのカメラの色バッファの形式。Prefix が書き、同じ Draw の中の GetColorCopyRT が読む。
+        /// URP がレンダーパスの Execute をメインスレッドで 1 つずつ呼び、Draw は再入しない前提
+        /// </summary>
         private static GraphicsFormat _cameraFormat;
+
+        /// <summary>直近の Transpiler が差し替えた呼び出しの数</summary>
+        private static int _replaced;
 
         /// <summary>
         /// パッチを当てる。2 回目以降は何もしない。対象のメソッドが無い・写しの確保が 1 か所でない・パッチに失敗したら
@@ -54,28 +62,50 @@ namespace CRC3D3.PostEffects.Plugin
                     MTEUtils.LogWarning("ゲームのブルーム: 色バッファの写しの確保が {0} か所あり、1 か所ではないのでパッチを当てません。ゲームのブルームが ON の間は、64bit でも階調の段が残ります", copies);
                     return;
                 }
+                _replaced = 0;
                 harmony.Patch(method,
                     prefix: new HarmonyMethod(typeof(GameBloomPrecisionPatch), nameof(Prefix)),
                     transpiler: new HarmonyMethod(typeof(GameBloomPrecisionPatch), nameof(Transpiler)));
                 _harmony = harmony;
-                MTEUtils.LogDebug("ゲームのブルーム: 色バッファの写しの確保 1 か所を差し替えました");
+                if (_replaced == 1)
+                {
+                    MTEUtils.LogDebug("ゲームのブルーム: 色バッファの写しの確保 1 か所を差し替えました");
+                }
+                else
+                {
+                    MTEUtils.LogWarning("ゲームのブルーム: ほかのパッチを通った後の写しの確保が {0} か所で、差し替えませんでした。ゲームのブルームが ON の間は、64bit でも階調の段が残ります", _replaced);
+                }
             }
             catch (Exception e)
             {
                 // 例外を Initialize へ投げ返す形は採らない。初期化が途中で止まり、エフェクトとウィンドウまで動かなくなる
-                harmony.UnpatchSelf();
                 MTEUtils.LogError("ゲームのブルーム: パッチに失敗しました。ゲームのブルームが ON の間は、64bit でも階調の段が残ります。{0}", e);
+                TryUnpatch(harmony);
             }
         }
 
+        /// <summary>パッチを外す。外せなかったらエラーを出し、当てたままとして扱う (例外は投げない)</summary>
         public static void Uninstall()
         {
-            if (_harmony == null)
+            if (_harmony != null && TryUnpatch(_harmony))
             {
-                return;
+                _harmony = null;
             }
-            _harmony.UnpatchSelf();
-            _harmony = null;
+        }
+
+        private static bool TryUnpatch(Harmony harmony)
+        {
+            try
+            {
+                harmony.UnpatchSelf();
+                return true;
+            }
+            catch (Exception e)
+            {
+                // 例外を呼び出し元へ返す形は採らない。プラグインの初期化と後始末の残りが止まる
+                MTEUtils.LogError("ゲームのブルーム: パッチを外せませんでした。{0}", e);
+                return false;
+            }
         }
 
         private static bool IsDefaultTemporaryRT(CodeInstruction instruction)
@@ -90,7 +120,15 @@ namespace CRC3D3.PostEffects.Plugin
 
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            foreach (var instruction in instructions)
+            var list = instructions.ToList();
+            var matches = list.Count(IsDefaultTemporaryRT);
+            _replaced = 0;
+            // 元の命令列での数だけを信じる案は採らない。先に当たったほかのプラグインの transpiler が呼び出しを消す・増やすことがある
+            if (matches != 1)
+            {
+                return list;
+            }
+            foreach (var instruction in list)
             {
                 if (IsDefaultTemporaryRT(instruction))
                 {
@@ -98,8 +136,9 @@ namespace CRC3D3.PostEffects.Plugin
                     instruction.opcode = OpCodes.Call;
                     instruction.operand = AccessTools.Method(typeof(GameBloomPrecisionPatch), nameof(GetColorCopyRT));
                 }
-                yield return instruction;
             }
+            _replaced = 1;
+            return list;
         }
 
         /// <summary>
