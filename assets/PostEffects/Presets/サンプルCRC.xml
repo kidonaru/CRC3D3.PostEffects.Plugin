@@ -26,9 +26,9 @@
       <enabled>true</enabled>
       <charactersEnabled>true</charactersEnabled>
       <backgroundEnabled>true</backgroundEnabled>
-      <characterIntensity>2.07</characterIntensity>
+      <characterIntensity>1.5</characterIntensity>
       <characterThreshold>0.7</characterThreshold>
-      <characterRadius>0.19</characterRadius>
+      <characterRadius>0</characterRadius>
     </separation>
     <enabled>true</enabled>
     <gameEffectDisabled>true</gameEffectDisabled>
@@ -286,6 +286,14 @@
     <maidFocus>false</maidFocus>
     <maidIndex>0</maidIndex>
   </depthOfField>
+  <gameEffect>
+    <enabled>true</enabled>
+    <sepiaDisabled>false</sepiaDisabled>
+    <monochromeDisabled>false</monochromeDisabled>
+    <noiseDisabled>false</noiseDisabled>
+    <blurDisabled>false</blurDisabled>
+    <hueSaturationDisabled>false</hueSaturationDisabled>
+  </gameEffect>
   <globalIllumination>
     <enabled>true</enabled>
     <quality>Medium</quality>
