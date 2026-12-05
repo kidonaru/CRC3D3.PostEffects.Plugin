@@ -123,8 +123,8 @@ namespace CRC3D3.PostEffects.Plugin.Tests
                 "</stylisticFog></PostEffectsPreset>";
             var loaded = PresetXml.Load(new StringReader(xml), out var error);
             Assert.Null(error);
-            AssertDensity(loaded.stylisticFog.distanceSkyDensity, 0f, 0.5f, 0f, 0.5f, 0f, 1f);
-            AssertDensity(loaded.stylisticFog.heightSkyDensity, 0f, 0.5f, 0f, 0.5f, 0f, 1f);
+            AssertDensity(loaded.stylisticFog.distanceSkyDensity, 0f, 0.5f, 0f, 0.5f, 0f, 0.75f);
+            AssertDensity(loaded.stylisticFog.heightSkyDensity, 0f, 0.5f, 0f, 0.5f, 0f, 0.75f);
         }
 
         [Fact]

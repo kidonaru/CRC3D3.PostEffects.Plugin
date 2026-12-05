@@ -97,7 +97,7 @@ namespace CRC3D3.PostEffects.Plugin.Tests
             var density = new SkyFogDensity { dayLast = 0.4f, nightLast = float.NaN };
             SkyFogColor.Resolve(Sky, density, new TimeOfDayWeights { day = 0.5f, night = 0.5f },
                 out _, out var last);
-            Assert.Equal(0.7f, last.a, 4);
+            Assert.Equal(0.575f, last.a, 4);
         }
     }
 }

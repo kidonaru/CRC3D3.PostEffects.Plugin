@@ -8,7 +8,7 @@ namespace CRC3D3.PostEffects.Plugin
         public const float DefaultFirst = 0f;
         public const float DefaultDayLast = 0.5f;
         public const float DefaultTwilightLast = 0.5f;
-        public const float DefaultNightLast = 1f;
+        public const float DefaultNightLast = 0.75f;
 
         public float dayFirst = DefaultFirst;
         public float dayLast = DefaultDayLast;

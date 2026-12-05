@@ -188,7 +188,7 @@
       <twilightFirst>0</twilightFirst>
       <twilightLast>0.5</twilightLast>
       <nightFirst>0</nightFirst>
-      <nightLast>1</nightLast>
+      <nightLast>0.75</nightLast>
     </distanceSkyDensity>
     <heightFogEnabled>false</heightFogEnabled>
     <heightFogSkybox>true</heightFogSkybox>
