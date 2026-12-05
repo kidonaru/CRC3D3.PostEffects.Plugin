@@ -151,10 +151,10 @@ namespace CRC3D3.PostEffects.Plugin
             Add(EffectCategory.Fog, nameof(EffectSettings.globalIllumination), new GlobalIlluminationController());
             Add(EffectCategory.Fog, nameof(EffectSettings.distanceFog), new DistanceFogController());
 
-            Add(EffectCategory.Other, nameof(EffectSettings.gameEffect), new GameEffectController());
-            Add(EffectCategory.Other, nameof(EffectSettings.renderScale), new RenderScaleController());
+            Add(EffectCategory.RenderSetting, nameof(EffectSettings.gameEffect), new GameEffectController());
+            Add(EffectCategory.RenderSetting, nameof(EffectSettings.renderScale), new RenderScaleController());
             Add(EffectCategory.Other, nameof(EffectSettings.motionBlur), new MotionBlurController());
-            Add(EffectCategory.Other, nameof(EffectSettings.antialiasing), new AntialiasingController());
+            Add(EffectCategory.RenderSetting, nameof(EffectSettings.antialiasing), new AntialiasingController());
             Add(EffectCategory.Other, nameof(EffectSettings.filmicLetterBox), new FilmicLetterBoxController());
             Add(EffectCategory.Other, nameof(EffectSettings.screenOverlay), new ScreenOverlayController());
             Add(EffectCategory.Other, nameof(EffectSettings.casSharpen), new CasSharpenController());
