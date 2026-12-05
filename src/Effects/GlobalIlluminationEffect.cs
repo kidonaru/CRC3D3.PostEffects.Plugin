@@ -26,12 +26,16 @@ namespace CRC3D3.PostEffects.Plugin
         /// <summary>実機確認用。true で合成の代わりに、強度と暗い面の式を掛ける前の間接光をそのまま出す</summary>
         internal static bool debugShowIndirect = false;
 
+        /// <summary>実機確認用。true で、半解像度で集めるときも色を画面と同じ大きさで持つ (以前の経路)</summary>
+        internal static bool debugFullSizeColor = false;
+
         private const int PrefilterPass = 0;
         private const int NormalDepthPass = 1;
         private const int GatherPass = 2;
         private const int BlurHorizontalPass = 3;
         private const int BlurVerticalPass = 4;
         private const int CompositePass = 5;
+        private const int PrefilterHalfPass = 6;
         private const int ColorMipCount = 6;
 
         private static readonly int ColorTexId = Shader.PropertyToID("_GiColorTex");
@@ -45,6 +49,7 @@ namespace CRC3D3.PostEffects.Plugin
         private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
         private static readonly int DarkSuppressionId = Shader.PropertyToID("_DarkSuppression");
         private static readonly int ReceiverTintId = Shader.PropertyToID("_ReceiverTint");
+        private static readonly int ColorLodBiasId = Shader.PropertyToID("_ColorLodBias");
         private static readonly int DebugUniformSenderId = Shader.PropertyToID("_DebugUniformSender");
         private static readonly int DebugShowIndirectId = Shader.PropertyToID("_DebugShowIndirect");
 
@@ -107,16 +112,22 @@ namespace CRC3D3.PostEffects.Plugin
             RenderTexture gatherB = null;
             try
             {
+                // 半解像度で集めるときも色を画面と同じ大きさで持つ形は採らない。画面全体の 64bit の描画とミップ生成が 1 回ずつ余分にかかる。
+                // 半分の大きさにすると、近い標本 (元の LOD が 1 未満) だけ 1 段ぼけた色を読む
+                var halfColor = halfResolution && !debugFullSizeColor && _material.passCount > PrefilterHalfPass;
+                var colorSize = halfColor ? gatherSize : new Vector2Int(source.width, source.height);
+                var colorLodBias = halfColor ? 1 : 0;
                 var colorDesc = new RenderTextureDescriptor(
-                    source.width, source.height, RenderTextureFormat.ARGBHalf, 0, ColorMipCount)
+                    colorSize.x, colorSize.y, RenderTextureFormat.ARGBHalf, 0, ColorMipCount - colorLodBias)
                 {
                     useMipMap = true,
                     autoGenerateMips = false,
                     sRGB = false,
                 };
                 color = RenderTexture.GetTemporary(colorDesc);
-                Graphics.Blit(source, color, _material, PrefilterPass);
+                Graphics.Blit(source, color, _material, halfColor ? PrefilterHalfPass : PrefilterPass);
                 color.GenerateMips();
+                _material.SetFloat(ColorLodBiasId, colorLodBias);
 
                 normalDepth = RenderTexture.GetTemporary(
                     gatherSize.x, gatherSize.y, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear);

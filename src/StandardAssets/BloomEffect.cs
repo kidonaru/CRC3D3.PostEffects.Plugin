@@ -130,10 +130,44 @@ namespace CRC3D3.PostEffects.Plugin
         }
 
         /// <summary>
-        /// source にブルームを掛けて destination へ書く。コンポーネントが無効でも描ける (キャラ・背景の分離描画用)。
+        /// 分離描画用の、source を半分の大きさの half へ縮める処理の差し替え。
+        /// highQuality なら 2×2 画素の最大、そうでなければ平均を書くこと (差し替えない場合の縮小と同じ結果)
+        /// </summary>
+        public delegate void HalfDownsample(RenderTexture source, RenderTexture half, bool highQuality);
+
+        /// <summary>
+        /// source にブルームを掛けて destination へ書く。コンポーネントが無効でも描ける。
         /// シェーダーが揃わないときと source が小さすぎるときは素通しする
         /// </summary>
         public void Render(RenderTexture source, RenderTexture destination)
+        {
+            var bloom = RenderBloomTexture(source);
+            if (bloom == null)
+            {
+                Graphics.Blit(source, destination);
+                return;
+            }
+
+            var screenBlend = ImageEffectMaterials.Ensure(ref _screenBlend, screenBlendShader);
+            try
+            {
+                screenBlend.SetFloat("_Intensity", bloomIntensity);
+                screenBlend.SetTexture("_ColorBuffer", source);
+                Graphics.Blit(bloom, destination, screenBlend, (int)(usesScreenBlend ? BloomScreenBlendMode.Screen : BloomScreenBlendMode.Add));
+            }
+            finally
+            {
+                screenBlend.SetTexture("_ColorBuffer", null);
+                RenderTexture.ReleaseTemporary(bloom);
+            }
+        }
+
+        /// <summary>
+        /// source のブルーム成分 (強さを掛けて合成する前の光) を一時 RT に作って返す。解放は呼び出し側が行う。
+        /// コンポーネントが無効でも描ける。シェーダーが揃わないときと source が小さすぎるときは null を返す。
+        /// downsampleToHalf を渡すと、最初の半分への縮小をそれで行う (キャラ・背景の分離描画用)
+        /// </summary>
+        public RenderTexture RenderBloomTexture(RenderTexture source, HalfDownsample downsampleToHalf = null)
         {
             var lensFlare = ImageEffectMaterials.Ensure(ref _lensFlare, lensFlareShader);
             var screenBlend = ImageEffectMaterials.Ensure(ref _screenBlend, screenBlendShader);
@@ -142,14 +176,10 @@ namespace CRC3D3.PostEffects.Plugin
             if (lensFlare == null || screenBlend == null || blurAndFlares == null || brightPass == null ||
                 source.width < MinSourceSize || source.height < MinSourceSize)
             {
-                Graphics.Blit(source, destination);
-                return;
+                return null;
             }
 
-            var doHdr = isHdr;
-            // HDR で Screen 合成は採らない。1 を超える明るさで式が破綻し、色が反転する
-            var blendMode = doHdr ? BloomScreenBlendMode.Add : screenBlendMode;
-            var format = doHdr
+            var format = isHdr
                 ? RenderTextureFormat.ARGBHalf
                 : LdrWorkFormat(source.format, Argb64Supported());
             var highQuality = quality > BloomQuality.Cheap;
@@ -159,7 +189,7 @@ namespace CRC3D3.PostEffects.Plugin
             var bloom = ImageEffectMaterials.GetTemporary(quarter.width, quarter.height, format);
             try
             {
-                Downsample(source, quarter, screenBlend, format, highQuality);
+                Downsample(source, quarter, screenBlend, format, highQuality, downsampleToHalf);
                 BrightFilter(brightPass, bloomThreshhold * bloomThreshholdColor, quarter, bloom);
                 bloom = Blur(bloom, quarter, blurAndFlares, screenBlend, format, widthOverHeight, highQuality);
 
@@ -168,31 +198,33 @@ namespace CRC3D3.PostEffects.Plugin
                     AddLensFlares(bloom, quarter, lensFlare, screenBlend, blurAndFlares, brightPass, format, widthOverHeight, highQuality);
                 }
 
-                screenBlend.SetFloat("_Intensity", bloomIntensity);
-                screenBlend.SetTexture("_ColorBuffer", source);
+                var result = bloom;
                 if (highQuality)
                 {
-                    var half = ImageEffectMaterials.GetTemporary(source.width / 2, source.height / 2, format);
+                    result = ImageEffectMaterials.GetTemporary(source.width / 2, source.height / 2, format);
                     try
                     {
-                        Graphics.Blit(bloom, half);
-                        Graphics.Blit(half, destination, screenBlend, (int)blendMode);
+                        Graphics.Blit(bloom, result);
                     }
-                    finally
+                    catch
                     {
-                        RenderTexture.ReleaseTemporary(half);
+                        RenderTexture.ReleaseTemporary(result);
+                        throw;
                     }
                 }
                 else
                 {
-                    Graphics.Blit(bloom, destination, screenBlend, (int)blendMode);
+                    bloom = null;
                 }
+                return result;
             }
             finally
             {
-                screenBlend.SetTexture("_ColorBuffer", null);
                 RenderTexture.ReleaseTemporary(quarter);
-                RenderTexture.ReleaseTemporary(bloom);
+                if (bloom != null)
+                {
+                    RenderTexture.ReleaseTemporary(bloom);
+                }
             }
         }
 
@@ -218,7 +250,26 @@ namespace CRC3D3.PostEffects.Plugin
                 : RenderTextureFormat.Default;
         }
 
+        /// <summary>
+        /// format の RT に書いた値が保たれる範囲 (x = 下限、y = 上限)。
+        /// 符号つきの浮動小数は切り詰めず、符号なしの浮動小数は負だけ、それ以外 (整数の形式) は [0, 1] に切り詰める
+        /// </summary>
+        public static Vector2 StoredRange(RenderTextureFormat format)
+        {
+            switch (format)
+            {
+                case RenderTextureFormat.ARGBHalf:
+                case RenderTextureFormat.ARGBFloat:
+                    return new Vector2(float.MinValue, float.MaxValue);
+                case RenderTextureFormat.RGB111110Float:
+                    return new Vector2(0f, float.MaxValue);
+                default:
+                    return new Vector2(0f, 1f);
+            }
+        }
+
         /// <summary>合成が Screen なら true (HDR では常に加算)</summary>
+        // HDR で Screen 合成は採らない。1 を超える明るさで式が破綻し、色が反転する
         public bool usesScreenBlend => !isHdr && screenBlendMode == BloomScreenBlendMode.Screen;
 
         // 入力の形式 (ARGBHalf・ARGBFloat なら HDR) で決める参照元の Auto は採らない。色バッファを 64bit にすると
@@ -226,14 +277,26 @@ namespace CRC3D3.PostEffects.Plugin
         private bool isHdr => hdr == HDRBloomMode.On;
 
         private static void Downsample(RenderTexture source, RenderTexture quarter, Material screenBlend,
-            RenderTextureFormat format, bool highQuality)
+            RenderTextureFormat format, bool highQuality, HalfDownsample downsampleToHalf)
         {
             var half = ImageEffectMaterials.GetTemporary(source.width / 2, source.height / 2, format);
             try
             {
-                if (!highQuality)
+                if (downsampleToHalf != null)
+                {
+                    downsampleToHalf(source, half, highQuality);
+                }
+                else if (highQuality)
+                {
+                    Graphics.Blit(source, half, screenBlend, DownsamplePass);
+                }
+                else
                 {
                     Graphics.Blit(source, half);
+                }
+
+                if (!highQuality)
+                {
                     Graphics.Blit(half, quarter, screenBlend, SmoothDownsamplePass);
                     return;
                 }
@@ -241,7 +304,6 @@ namespace CRC3D3.PostEffects.Plugin
                 var down = ImageEffectMaterials.GetTemporary(quarter.width, quarter.height, format);
                 try
                 {
-                    Graphics.Blit(source, half, screenBlend, DownsamplePass);
                     Graphics.Blit(half, down, screenBlend, DownsamplePass);
                     Graphics.Blit(down, quarter, screenBlend, SmoothDownsamplePass);
                 }

@@ -12,8 +12,9 @@
 - 計画外の変更（2026-12-05）: プラグインのブルームの LDR の作業バッファを、64bit のとき 16bit（ARGB64）で確保する。下の「プラグインのブルームの 64bit 対応」を参照
 - 計画外の変更（2026-12-05、ユーザーの指示）: カテゴリ「描画設定」を消し、`gameEffect`・`renderScale`・`antialiasing` を「その他」へ戻した。「階調の段差を抑える」と「法線の作り方」はプリセットから外し、設定タブ（`Config.reduceBanding` 既定 ON・`Config.normalSource` 既定 Depth、config.xml に保存）へ移した。階調のディザは機能ごと外した（`DitherEffect`・`IFinalEffect`・`DitherUrp.shader`・`BandingPlan`・`BandingSetting`・`NormalsController`・`NormalsSetting`・`hasEnabledToggle`）。精度の上書きは `BandingOverride` が `PostEffectManager` から `isApplying && reduceBanding` で動く。古いプリセットの `<banding>`・`<normals>` は読み捨てる。`crcposteffects` は作り直して `ditherurp` を消した（f3714434…。ディザを足す前と同じハッシュ）。2 回目の実機確認（DLL 7a9bcdb4…）で、最小幅 300 でも法線の選択欄が窓に収まることを見た
   - 実機確認（スロット 3、DLL a5479847…）: 起動時 `_64Bits`。`reduceBanding` OFF・「有効」OFF・`pluginEnabled` OFF のどれでも `_32Bits` に戻る。`normalSource` を Urp にすると不透明の後の段（GI・環境遮蔽・フォグ）の `useUrpNormals` が true、Depth で false。ポスト処理後の段は `SeparatedBloomEffect, GTToneMapEffect` でディザは無い。「その他」に `gameEffect,renderScale,motionBlur,antialiasing,…`。設定タブに 2 項目が出る。このプラグインの例外のログは無い
-- テスト件数: 299
-- 最後に実機確認が通った時点: 2026-12-05 プラグインのブルームの 64bit 対応（スロット 2 の砂浜、2560×1440）
+- 計画外の変更（2026-12-05、ユーザーの依頼）: GPU 負荷を下げた。標準ブルームの分離描画を全画面の描画 1 回にまとめ、GI の色の前処理を半解像度にした。下の「GPU 負荷の削減」を参照
+- テスト件数: 305
+- 最後に実機確認が通った時点: 2026-12-05 GPU 負荷の削減（スロット 3 の屋内、2560×1440）
 
 ## 計画の状態
 
@@ -32,6 +33,40 @@
 ## 進行中の計画の Task
 
 完了した Task は「完了」とコミットのハッシュを書く。途中で止めた Task は、どの Step まで終えたかを書く。
+
+### GPU 負荷の削減（2026-12-05、計画なしの小さな変更）
+
+ユーザーの依頼（「PostEffects 有効にすると GPU 使用率 20% くらい上がるので軽く出来る箇所ないか調査して」→「1 と 2 を実装して」）。
+
+#### 調査（変更前の DLL、スロット 3 の屋外、2560×1440、60fps 上限、MSAA 8x、RTX 5080）
+
+指標は `nvidia-smi` の GPU 使用率 × クロック ÷ 2790MHz × フレーム時間（1 フレームあたりの GPU の稼働時間）。構成を交互に入れ替えた 5〜6 周の中央値で、揺れは ±0.2ms ほど。GPU 全体の値なので他のプロセスの分を含む。上限を外しても CPU で頭打ち（55〜58fps）になり、フレーム時間では比べられなかった。
+
+- 全部 OFF 4.82ms（使用率 31%）→ サンプルCRC 相当（GT トーンマップ・ブルーム・スタイリスティックフォグ・環境遮蔽・GI・階調 64bit）8.32ms（49%）。増分 3.50ms
+- 単独で ON にした増分: GI +1.01、環境遮蔽 +0.86、階調 64bit +0.67、ブルーム +0.59、GT トーンマップ +0.28、フォグ +0.13（合計 3.54）
+- 全部 ON から外した減り: 階調 64bit −1.12〜−1.25、GI −0.74、環境遮蔽 −0.61、ブルーム −0.43
+- 設定で減る量: ブルームの「キャラと背景を別々に設定」OFF −0.59、GI の品質 Medium → Low −0.42、CORTAO の品質 Ultra → High −0.32・Medium −0.38
+- ゲームのブルーム（`bloom.gameEffectDisabled`）を切っても −0.06ms で差なし（8 周）。負荷の面でプラグイン側へ寄せる意味は無い
+
+#### 変更
+
+| 項目 | 状態 | メモ |
+|---|---|---|
+| 標準ブルームの分離描画 | 完了 | 以前は切り出し（全画面）→ ブルーム本体の合成（全画面）をキャラ・背景で 2 回、最後に重ねる（全画面）の 5 回。`BloomEffect.RenderBloomTexture` が合成前のブルーム成分だけを返し、最初の半分への縮小を `SeparatedBloomDirectUrp` のパス 0（2×2 の最大）・1（平均）へ差し替えて切り出しながら縮め、パス 2 が切り出し・合成・重ね合わせを 1 回で行う。領域ごとの合成結果は `BloomEffect.StoredRange(source.format)` の範囲へ切り詰める（以前の一時 RT の形式が切り詰めていた分の再現）。シネマティック・フィルミックは合成式が別なので従来の経路（`renderRegion`）のまま。新しいシェーダーが無いバンドルでも従来の経路で描く |
+| GI の色の前処理 | 完了 | 半解像度で集めるときは、色を `PrefilterHalf` パス（2×2 画素をリニアにしてから平均。以前のミップ 1 と同じ値）で半分の大きさに作り、ミップは 5 段。集める側は `_ColorLodBias`（1）を引いた LOD を読む。元の LOD が 1 未満の標本だけ 1 段ぼけた色を読む。`debugFullSizeColor`（internal static）で以前の経路に戻せる（実機確認用） |
+| バンドル | 完了 | `crcposteffects` を作り直した（ecc4deb2…）。`tools/build-shaders.ps1` と同じ手順を Unity のバッチモードで直接実行した |
+
+旧 Standard Assets の `Hidden/BlendForBloom` の式は実機で確かめた（一定値と 4×4・8×8 のテクスチャを Blit して読み戻した）: パス 0（Screen）は `1-(1-bloom*intensity)*(1-color)`（saturate なし）、パス 1（Add）は `color + bloom*intensity`、パス 2 は 2×2 画素の最大、パス 6 と素の Blit は 2×2 の平均。
+
+#### 実機確認（DLL ef8c15e4…・バンドル ecc4deb2…（どちらも配備先とハッシュ一致）、スロット 3 の屋内（キャラ 2 人が画面内）、2560×1440）
+
+新旧は同じ起動の中で切り替えた（ブルームは `SeparatedBloomEffect.renderRegionBloom` を null にすると従来の経路、GI は `debugFullSizeColor`）。計測と比較のスクリプトはスクラッチにあり、捨ててよい。
+
+- 画素差（`timeScale` 0 の同じフレーム、8bit の画面の PNG、2 組とも同じ結果）: 64bit はブルーム最大 1/255（差のある画素 0.01%）、GI 最大 4/255（0.65%、絶対値の平均 0.002）。32bit はブルーム最大 4/255（0.06%）、GI は 10 画素だけ最大 12/255（差のある画素 0.28%）。同じ条件どうしは最大 1・差のある画素 0.00%
+- GPU 負荷（10 周、対の差の平均 ± 標準誤差）: 以前 6.52ms → 今回 6.26ms。両方 −0.29 ± 0.07ms（10 周中 9 周で減）、ブルームだけ −0.19 ± 0.06ms、GI だけ −0.06 ± 0.06ms。GI だけを 24 周で比べると −0.06 ± 0.05ms（24 周中 16 周で減）で、GI の分は揺れと同じ大きさ
+- 起動ログにプラグイン由来の例外・エラーなし。終わりに `reduceBanding` true（`_64Bits`）、`timeScale` 元の値、新しい経路へ戻した
+- ビルド警告 0、テスト 305 件（+6: `BloomEffectStoredRangeTests`）
+- code-review（Codex）: 機能面 3 件（符号なしの色バッファで負の値の切り詰めが抜ける・シェーダーを毎フレーム引いて文字列が割り当てられる・高品質の経路で例外時に RT が残る）をすべて取り込み、可読性 3 件のうちコメントの 2 件を取り込んだ（シェーダーの先頭コメントの削除は、ほかのシェーダーと揃えるため経路の説明 2 行だけ残した）
 
 ### プラグインのブルームの 64bit 対応（2026-12-05、計画なしの小さな変更）
 

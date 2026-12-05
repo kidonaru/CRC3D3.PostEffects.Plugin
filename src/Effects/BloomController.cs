@@ -24,6 +24,15 @@ namespace CRC3D3.PostEffects.Plugin
             component.Render(source, destination);
         }
 
+        protected override bool canRenderBloomTexture => true;
+
+        protected override RenderTexture RenderBloomTexture(BloomEffect component, RenderTexture source,
+            BloomEffect.HalfDownsample downsample, out float intensity)
+        {
+            intensity = component.bloomIntensity;
+            return component.RenderBloomTexture(source, downsample);
+        }
+
         public override string effectName => "ブルーム";
 
         protected override BloomSetting setting

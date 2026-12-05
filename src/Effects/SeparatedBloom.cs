@@ -14,6 +14,20 @@ namespace CRC3D3.PostEffects.Plugin
 
         /// <summary>ブルーム本体の合成が Screen なら true (加算などは false)。キャラの外へ広がる光の重ね方を揃えるのに使う</summary>
         protected abstract bool UsesScreenBlend(TComponent component);
+
+        /// <summary>RenderBloomTexture でブルーム成分だけを作れる種類なら true。分離描画が全画面の描画を 1 回で済ませるのに使う</summary>
+        protected virtual bool canRenderBloomTexture => false;
+
+        /// <summary>
+        /// source のブルーム成分 (合成前の光) を一時 RT に作って返し、合成に掛ける強さを intensity に入れる。解放は呼び出し側。
+        /// 最初の半分への縮小は downsample で行うこと。作れなかったら null を返す
+        /// </summary>
+        protected virtual RenderTexture RenderBloomTexture(TComponent component, RenderTexture source,
+            BloomEffect.HalfDownsample downsample, out float intensity)
+        {
+            intensity = 0f;
+            return null;
+        }
         private SeparatedBloomEffect _separatedEffect;
 
         // 分離はキャラマスクが使えるときだけ行う。使えない間は分離の設定が立っていても全体へ掛ける
@@ -50,6 +64,10 @@ namespace CRC3D3.PostEffects.Plugin
             {
                 _separatedEffect = component.gameObject.AddComponent<SeparatedBloomEffect>();
                 _separatedEffect.renderRegion = RenderRegion;
+                if (canRenderBloomTexture)
+                {
+                    _separatedEffect.renderRegionBloom = RenderRegionBloom;
+                }
                 _separatedEffect.usesScreenBlend = () => _component != null && UsesScreenBlend(_component);
                 _separatedEffect.enabled = false;
             }
@@ -68,6 +86,27 @@ namespace CRC3D3.PostEffects.Plugin
                 ApplySetting(_component);
                 if (character) ApplyCharacterSetting(_component);
                 RenderBloom(_component, source, destination);
+            }
+            finally
+            {
+                // 本体を有効のまま残す形は採らない。分離描画と本体の OnRenderImage で二重に掛かる
+                _component.enabled = false;
+            }
+        }
+
+        private RenderTexture RenderRegionBloom(RenderTexture source, bool character,
+            BloomEffect.HalfDownsample downsample, out float intensity)
+        {
+            intensity = 0f;
+            if (!(character ? separation.charactersEnabled : separation.backgroundEnabled))
+            {
+                return null;
+            }
+            try
+            {
+                ApplySetting(_component);
+                if (character) ApplyCharacterSetting(_component);
+                return RenderBloomTexture(_component, source, downsample, out intensity);
             }
             finally
             {
@@ -129,12 +168,34 @@ namespace CRC3D3.PostEffects.Plugin
     public class SeparatedBloomEffect : MonoBehaviour
     {
         private const string CompositeShaderAsset = "separatedbloomcompositeurp";
+        private const string DirectShaderAsset = "separatedbloomdirecturp";
+        private const int DirectMaxDownsamplePass = 0;
+        private const int DirectAverageDownsamplePass = 1;
+        private const int DirectCompositePass = 2;
+
+        /// <summary>キャラ (true) か背景 (false) のブルーム成分を作って返す。その領域が無効か、作れなかったら null</summary>
+        public delegate RenderTexture RegionBloomRenderer(RenderTexture source, bool character,
+            BloomEffect.HalfDownsample downsample, out float intensity);
 
         public Action<RenderTexture, RenderTexture, bool> renderRegion;
+
+        /// <summary>設定されていれば、領域ごとのブルーム成分だけを作って 1 回の全画面描画で重ねる。null なら renderRegion で領域ごとに全画面へ描く</summary>
+        public RegionBloomRenderer renderRegionBloom;
         public Func<bool> usesScreenBlend;
         private Material _material;
         private Material _compositeMaterial;
+        private Material _directMaterial;
+        private readonly BloomEffect.HalfDownsample _downsampleCharacters;
+        private readonly BloomEffect.HalfDownsample _downsampleBackground;
+        private bool _directUnavailable;
         private bool _warned;
+
+        public SeparatedBloomEffect()
+        {
+            // 描画のたびにラムダを作る形は採らない。毎フレーム割り当てが出る
+            _downsampleCharacters = (source, half, highQuality) => DownsampleRegion(source, half, highQuality, true);
+            _downsampleBackground = (source, half, highQuality) => DownsampleRegion(source, half, highQuality, false);
+        }
 
         private void OnPreCull()
         {
@@ -147,6 +208,63 @@ namespace CRC3D3.PostEffects.Plugin
             _material = null;
             if (_compositeMaterial != null) DestroyImmediate(_compositeMaterial);
             _compositeMaterial = null;
+            if (_directMaterial != null) DestroyImmediate(_directMaterial);
+            _directMaterial = null;
+            _directUnavailable = false;
+        }
+
+        private void DownsampleRegion(RenderTexture source, RenderTexture half, bool highQuality, bool character)
+        {
+            _directMaterial.SetFloat("_Characters", character ? 1f : 0f);
+            Graphics.Blit(source, half, _directMaterial, highQuality ? DirectMaxDownsamplePass : DirectAverageDownsamplePass);
+        }
+
+        /// <summary>
+        /// 領域ごとのブルーム成分を作り、1 回の全画面描画で source に重ねて destination へ書く。
+        /// シェーダーが無くて描けなかったら false を返す (destination には何も書かない)
+        /// </summary>
+        private bool RenderDirect(RenderTexture source, RenderTexture destination)
+        {
+            if (_directMaterial == null)
+            {
+                // 描画のたびにシェーダーを引く形は採らない。引くたびにキャッシュのキーの文字列が割り当てられる
+                if (_directUnavailable)
+                {
+                    return false;
+                }
+                var shader = EffectShaders.GetShader(EffectShaders.CrcPostEffects, DirectShaderAsset);
+                if (shader == null || !shader.isSupported)
+                {
+                    _directUnavailable = true;
+                    return false;
+                }
+                _directMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
+            }
+
+            RenderTexture characters = null, background = null;
+            try
+            {
+                _directMaterial.SetTexture("_MaskTex", CharacterMask.texture);
+                characters = renderRegionBloom(source, true, _downsampleCharacters, out var characterIntensity);
+                background = renderRegionBloom(source, false, _downsampleBackground, out var backgroundIntensity);
+
+                _directMaterial.SetTexture("_CharacterBloomTex", characters != null ? characters : (Texture)Texture2D.blackTexture);
+                _directMaterial.SetTexture("_BackgroundBloomTex", background != null ? background : (Texture)Texture2D.blackTexture);
+                _directMaterial.SetFloat("_CharacterIntensity", characters != null ? characterIntensity : 0f);
+                _directMaterial.SetFloat("_BackgroundIntensity", background != null ? backgroundIntensity : 0f);
+                _directMaterial.SetFloat("_ScreenBlend", usesScreenBlend != null && usesScreenBlend() ? 1f : 0f);
+                _directMaterial.SetVector("_RegionRange", BloomEffect.StoredRange(source.format));
+                Graphics.Blit(source, destination, _directMaterial, DirectCompositePass);
+                return true;
+            }
+            finally
+            {
+                _directMaterial.SetTexture("_MaskTex", null);
+                _directMaterial.SetTexture("_CharacterBloomTex", null);
+                _directMaterial.SetTexture("_BackgroundBloomTex", null);
+                if (characters != null) RenderTexture.ReleaseTemporary(characters);
+                if (background != null) RenderTexture.ReleaseTemporary(background);
+            }
         }
 
         private void OnRenderImage(RenderTexture source, RenderTexture destination)
@@ -174,6 +292,12 @@ namespace CRC3D3.PostEffects.Plugin
             RenderTexture input = null, characters = null, background = null;
             try
             {
+                if (renderRegionBloom != null && RenderDirect(source, destination))
+                {
+                    _warned = false;
+                    return;
+                }
+
                 input = RenderTexture.GetTemporary(source.width, source.height, 0, source.format);
                 characters = RenderTexture.GetTemporary(source.width, source.height, 0, source.format);
                 background = RenderTexture.GetTemporary(source.width, source.height, 0, source.format);

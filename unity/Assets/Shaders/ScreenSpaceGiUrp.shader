@@ -17,6 +17,7 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
         _Intensity ("Intensity", Float) = 1
         _DarkSuppression ("Dark Suppression", Float) = 1
         _ReceiverTint ("Receiver Tint (1) / Additive (0)", Float) = 1
+        _ColorLodBias ("Mip Levels Dropped From Linear Color", Float) = 0
         _DebugUniformSender ("Debug Uniform Sender", Float) = 0
         _DebugShowIndirect ("Debug Show Indirect", Float) = 0
     }
@@ -46,6 +47,7 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
     float _Intensity;
     float _DarkSuppression;
     float _ReceiverTint;
+    float _ColorLodBias;
     float _DebugUniformSender;
     float _DebugShowIndirect;
 
@@ -115,6 +117,21 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
         float3 src = _MainTex.SampleLevel(sampler_PointClamp, i.uv, 0).rgb;
         float3 linearColor = _DebugUniformSender > 0.5 ? float3(1.0, 1.0, 1.0) : pow(max(src, 0.0), Gamma);
         return float4(linearColor, 1.0);
+    }
+
+    /// 出力が入力の半分の大きさのとき、入力の 2×2 画素をリニアにしてから平均する（全画面の Prefilter のミップ 1 と同じ値）
+    float4 FragPrefilterHalf(v2f_img i) : SV_Target
+    {
+        if (_DebugUniformSender > 0.5)
+        {
+            return float4(1.0, 1.0, 1.0, 1.0);
+        }
+        float2 d = 0.5 * _MainTex_TexelSize.xy;
+        float3 sum = pow(max(_MainTex.SampleLevel(sampler_PointClamp, i.uv + float2(-d.x, -d.y), 0).rgb, 0.0), Gamma)
+            + pow(max(_MainTex.SampleLevel(sampler_PointClamp, i.uv + float2(d.x, -d.y), 0).rgb, 0.0), Gamma)
+            + pow(max(_MainTex.SampleLevel(sampler_PointClamp, i.uv + float2(-d.x, d.y), 0).rgb, 0.0), Gamma)
+            + pow(max(_MainTex.SampleLevel(sampler_PointClamp, i.uv + float2(d.x, d.y), 0).rgb, 0.0), Gamma);
+        return float4(sum * 0.25, 1.0);
     }
 
     float4 FragNormalDepth(v2f_img i) : SV_Target
@@ -207,7 +224,7 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
                     {
                         float3 ld = normalize(dF);
                         float facing = saturate(dot(snd.xyz, -ld));
-                        float lod = min(log2(max(1.0, length(off / texel) / steps)), ColorMipMax);
+                        float lod = max(min(log2(max(1.0, length(off / texel) / steps)), ColorMipMax) - _ColorLodBias, 0.0);
                         float3 sender = _GiColorTex.SampleLevel(sampler_TrilinearClamp, suv, lod).rgb;
                         gi += countbits(newBits) / SectorCount * sender * sliceW * facing;
                     }
@@ -366,6 +383,17 @@ Shader "Hidden/CRC3D3/ScreenSpaceGi"
             #pragma target 5.0
             #pragma vertex vert_img
             #pragma fragment FragComposite
+            ENDCG
+        }
+
+        // 既存のパスの間に入れる形は採らない。C# 側がパスを番号で指定していて、後ろのパスが別の処理になる
+        Pass
+        {
+            Name "PrefilterHalf"
+            CGPROGRAM
+            #pragma target 5.0
+            #pragma vertex vert_img
+            #pragma fragment FragPrefilterHalf
             ENDCG
         }
     }
