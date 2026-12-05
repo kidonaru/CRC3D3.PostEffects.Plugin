@@ -14,11 +14,11 @@
   </whiteBalance>
   <gtToneMap>
     <enabled>true</enabled>
-    <maxBrightness>1.65</maxBrightness>
-    <contrast>1.04</contrast>
-    <linearStart>0.58</linearStart>
-    <linearLength>0.38</linearLength>
-    <blackTightness>1.50307691</blackTightness>
+    <maxBrightness>1.3</maxBrightness>
+    <contrast>1</contrast>
+    <linearStart>0.64</linearStart>
+    <linearLength>0.16</linearLength>
+    <blackTightness>1.54</blackTightness>
     <blackOffset>0</blackOffset>
   </gtToneMap>
   <bloom>
