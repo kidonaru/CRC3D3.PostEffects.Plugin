@@ -26,16 +26,16 @@
       <enabled>true</enabled>
       <charactersEnabled>true</charactersEnabled>
       <backgroundEnabled>true</backgroundEnabled>
-      <characterIntensity>1.52211547</characterIntensity>
+      <characterIntensity>2.07</characterIntensity>
       <characterThreshold>0.7</characterThreshold>
-      <characterRadius>0</characterRadius>
+      <characterRadius>0.19</characterRadius>
     </separation>
     <enabled>true</enabled>
-    <gameEffectDisabled>false</gameEffectDisabled>
+    <gameEffectDisabled>true</gameEffectDisabled>
     <hdr>Auto</hdr>
     <screenBlendMode>Screen</screenBlendMode>
     <highQuality>true</highQuality>
-    <intensity>2.1375</intensity>
+    <intensity>2.79</intensity>
     <threshold>0.7</threshold>
     <thresholdColor>
       <r>1</r>
@@ -44,7 +44,7 @@
       <a>1</a>
     </thresholdColor>
     <blurIterations>3</blurIterations>
-    <blurSpread>3.48</blurSpread>
+    <blurSpread>3.36</blurSpread>
     <lensFlareMode>Anamorphic</lensFlareMode>
     <lensFlareIntensity>0</lensFlareIntensity>
     <lensFlareSaturation>0.75</lensFlareSaturation>
