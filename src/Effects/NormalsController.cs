@@ -3,9 +3,7 @@ using UnityEngine;
 
 namespace CRC3D3.PostEffects.Plugin
 {
-    /// <summary>
-    /// 深度法線の作り方を選ぶ行。オンオフを持たず、値は描画ホストのパス (LegacyEffectPass) が毎フレーム読む
-    /// </summary>
+    /// <summary>深度法線の作り方を選ぶ行。オンオフを持たない</summary>
     public class NormalsController : EffectControllerBase
     {
         public override string effectName => "法線の作り方";

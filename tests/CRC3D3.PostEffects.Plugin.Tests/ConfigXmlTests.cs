@@ -73,7 +73,6 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         [Fact]
         public void 法線の作り方を持つ古い設定も読めて保存し直すと消える()
         {
-            // 法線の作り方はプリセットへ移したので、古い設定に残った値は読み捨てる
             var xml = "<?xml version=\"1.0\"?><Config><normalSource>Urp</normalSource><pluginEnabled>false</pluginEnabled></Config>";
             var loaded = ConfigXml.Load(new StringReader(xml), out var error);
             Assert.Null(error);
