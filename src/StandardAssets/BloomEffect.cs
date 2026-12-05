@@ -50,6 +50,9 @@ namespace CRC3D3.PostEffects.Plugin
         // 合成元が 4 px 未満だと 1/4 解像度のバッファが作れない
         private const int MinSourceSize = 4;
 
+        /// <summary>ARGB64 を描画先にできるか。最初の Render (メインスレッド) で 1 回だけ問い合わせて覚える</summary>
+        private static bool? _argb64Supported;
+
         // screenblendshader のパス
         private const int DownsamplePass = 2;
         private const int VignetteCopyPass = 3;
@@ -148,7 +151,7 @@ namespace CRC3D3.PostEffects.Plugin
             var blendMode = doHdr ? BloomScreenBlendMode.Add : screenBlendMode;
             var format = doHdr
                 ? RenderTextureFormat.ARGBHalf
-                : LdrWorkFormat(source.format, SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB64));
+                : LdrWorkFormat(source.format, Argb64Supported());
             var highQuality = quality > BloomQuality.Cheap;
             var widthOverHeight = source.width / (float)source.height;
 
@@ -193,9 +196,19 @@ namespace CRC3D3.PostEffects.Plugin
             }
         }
 
+        private static bool Argb64Supported()
+        {
+            // 描画ごとに問い合わせる案は採らない。SupportsRenderTextureFormat は列挙値をボックス化し、毎フレーム割り当てが出る
+            if (!_argb64Supported.HasValue)
+            {
+                _argb64Supported = SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB64);
+            }
+            return _argb64Supported.Value;
+        }
+
         /// <summary>
-        /// LDR のときの作業バッファの形式を返す。入力が 64bit (ARGBHalf) で ARGB64 が使えるなら ARGB64、
-        /// ほかは既定の形式 (8bit)。どちらも [0, 1] に切り詰めるので、見え方は変わらず精度だけが変わる
+        /// LDR の作業バッファには、入力が ARGBHalf かつ ARGB64 が使えるなら ARGB64、それ以外は既定の形式 (8bit) を返す。
+        /// 浮動小数の形式は返さない
         /// </summary>
         public static RenderTextureFormat LdrWorkFormat(RenderTextureFormat sourceFormat, bool argb64Supported)
         {
