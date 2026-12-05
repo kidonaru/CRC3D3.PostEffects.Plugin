@@ -19,8 +19,8 @@ namespace CRC3D3.PostEffects.Plugin
         public abstract bool effectEnabled { get; set; }
 
         /// <summary>
-        /// 行にオンオフのトグルを出すか。false の設定は effectEnabled が常に false で、パスもカメラも触らない。
-        /// 行は名前のラベルと常に開いた設定項目・リセットで描く
+        /// 行にオンオフのトグルを出すか。false の行は名前のラベルと、effectEnabled に関わらず常に開いた設定項目・リセットで描く。
+        /// effectEnabled のオンオフは設定項目の側で受け持つ
         /// </summary>
         public virtual bool hasEnabledToggle => true;
 
