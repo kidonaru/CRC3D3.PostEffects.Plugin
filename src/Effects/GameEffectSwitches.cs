@@ -34,11 +34,12 @@ namespace CRC3D3.PostEffects.Plugin
             }
         }
 
-        /// <summary>シーン上の Volume のプロファイルにある URP の Bloom を targets へ足す</summary>
-        public static void CollectVolumeBlooms(List<UnityEngine.Object> targets)
+        /// <summary>volumes それぞれの今のプロファイルにある URP の Bloom を targets へ足す。volumes は生きているものに限る</summary>
+        public static void CollectVolumeBlooms(IReadOnlyList<Volume> volumes, List<UnityEngine.Object> targets)
         {
-            foreach (var volume in UnityEngine.Object.FindObjectsOfType<Volume>(true))
+            for (var i = 0; i < volumes.Count; i++)
             {
+                var volume = volumes[i];
                 // volume.profile を読む形は採らない。共有プロファイルの複製が作られてゲームの持ち物が変わる
                 var profile = volume.HasInstantiatedProfile() ? volume.profile : volume.sharedProfile;
                 if (profile == null)

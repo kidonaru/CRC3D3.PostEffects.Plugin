@@ -91,6 +91,7 @@
     <Compile Include="../../src/Effects/RenderScalePlan.cs" Link="Linked/Effects/RenderScalePlan.cs" />
     <Compile Include="../../src/Effects/WaterMaterialTagger.cs" Link="Linked/Effects/WaterMaterialTagger.cs" />
     <Compile Include="../../src/Effects/GameEffectSuppressor.cs" Link="Linked/Effects/GameEffectSuppressor.cs" />
+    <Compile Include="../../src/Effects/KnownVolumes.cs" Link="Linked/Effects/KnownVolumes.cs" />
     <Compile Include="../../src/Manager/SceneCaptureImporter.cs" Link="Linked/Manager/SceneCaptureImporter.cs" />
     <Compile Include="../../src/Effects/PostEffectSettingsBase.cs" Link="Linked/Effects/PostEffectSettingsBase.cs" />
     <Compile Include="../../src/Effects/ColorParaffinEffectSettings.cs" Link="Linked/Effects/ColorParaffinEffectSettings.cs" />
