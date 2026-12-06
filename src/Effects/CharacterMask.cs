@@ -9,14 +9,14 @@ namespace CRC3D3.PostEffects.Plugin
     public static class CharacterMask
     {
         private const string WhiteShaderAsset = "charmaskwhiteurp";
-        private const string OccluderShaderAsset = "charmaskoccluderurp";
 
         private static readonly CharacterMaskRequest _request = new CharacterMaskRequest();
 
         private static RenderTexture _maskRT;
         private static Material _whiteMaterial;
-        private static Material _occluderMaterial;
         private static Material _compositeMaterial;
+        private static Shader _whiteShader;
+        private static bool _whiteShaderLookedUp;
         private static int _renderedFrame = -1;
         private static int _renderedCameraId;
 
@@ -35,13 +35,24 @@ namespace CRC3D3.PostEffects.Plugin
             return 1 << (layer >= 0 ? layer : fallbackLayer);
         }
 
-        /// <summary>キャラ除外マスクを描けるか。マスク用の 2 つのシェーダーが読めて、この GPU で使えるときだけ true</summary>
-        public static bool isAvailable => IsUsable(WhiteShaderAsset) && IsUsable(OccluderShaderAsset);
-
-        private static bool IsUsable(string asset)
+        /// <summary>
+        /// キャラ除外マスクを描けるか。マスク用のシェーダーが読めて、この GPU で使え、
+        /// 深度テクスチャで遮蔽を見るパス (パス 1) を持つときだけ true。毎フレーム呼んでも割り当てない
+        /// </summary>
+        public static bool isAvailable
         {
-            var shader = EffectShaders.GetShader(EffectShaders.CrcPostEffects, asset);
-            return shader != null && shader.isSupported;
+            get
+            {
+                // 呼ぶたびに EffectShaders.GetShader で引く形は採らない。キャッシュのキーの文字列が呼ぶたびに割り当てられる。
+                // 見つからなかったときに引き直す形も採らない。EffectShaders は失敗も覚えて同じ結果を返すので、割り当てだけが増える
+                if (!_whiteShaderLookedUp)
+                {
+                    _whiteShader = EffectShaders.GetShader(EffectShaders.CrcPostEffects, WhiteShaderAsset);
+                    _whiteShaderLookedUp = true;
+                }
+                // パス 1 の無い古いバンドルをパス 0 で代用する形は採らない。隠れたキャラの形のまま GI やレターボックスに穴が開く
+                return _whiteShader != null && _whiteShader.isSupported && _whiteShader.passCount >= 2;
+            }
         }
 
         // マスクのような単チャンネル RT に使うフォーマット (AO の遮蔽 RT とも共用)
@@ -96,13 +107,11 @@ namespace CRC3D3.PostEffects.Plugin
         /// シェーダーが使えなければ false (CharacterMaskPass は何も描かない)
         /// </summary>
         internal static bool EnsureResources(int width, int height,
-            out RenderTexture target, out Material white, out Material occluder)
+            out RenderTexture target, out Material white)
         {
             target = null;
             white = null;
-            occluder = null;
-            if (!EnsureMaterial(ref _whiteMaterial, WhiteShaderAsset) ||
-                !EnsureMaterial(ref _occluderMaterial, OccluderShaderAsset))
+            if (!EnsureMaterial(ref _whiteMaterial, WhiteShaderAsset))
             {
                 return false;
             }
@@ -112,7 +121,8 @@ namespace CRC3D3.PostEffects.Plugin
             if (_maskRT == null || _maskRT.width != width || _maskRT.height != height)
             {
                 ReleaseTexture();
-                // 深度 24bit はキャラ同士・遮蔽物との前後判定用。利用側 RT と色空間を揃えるため Linear 明示
+                // 深度なしの RT は採らない。重なったキャラの画素を奥の分まで全部塗ることになる
+                // Linear 以外は採らない。利用側 RT と色空間が揃わなくなる
                 _maskRT = new RenderTexture(width, height, 24, preferredR8Format, RenderTextureReadWrite.Linear);
                 _maskRT.name = "PostEffectsCharMask";
                 _maskRT.hideFlags = HideFlags.DontSave;
@@ -120,7 +130,6 @@ namespace CRC3D3.PostEffects.Plugin
 
             target = _maskRT;
             white = _whiteMaterial;
-            occluder = _occluderMaterial;
             return true;
         }
 
@@ -201,7 +210,6 @@ namespace CRC3D3.PostEffects.Plugin
         {
             DestroyMaterial(ref _compositeMaterial);
             DestroyMaterial(ref _whiteMaterial);
-            DestroyMaterial(ref _occluderMaterial);
             ReleaseTexture();
         }
 
@@ -238,7 +246,7 @@ namespace CRC3D3.PostEffects.Plugin
         // マスク境界の膨張幅 (px)。ブラー系エフェクトはキャラ輪郭への背景ボケ回り込み対策で正値にする
         protected virtual float maskSpread => 0f;
 
-        // マスクに背景の深度を入れ、背景に隠れたキャラ部分を除外対象から外す。不透明に覆うエフェクトで穴が開くのを防ぐ
+        // 背景に隠れたキャラ部分を除外対象から外す。不透明に覆うエフェクトで穴が開くのを防ぐ
         protected virtual bool maskIncludeOccluders => false;
 
         // エフェクト本体の描画を実装する

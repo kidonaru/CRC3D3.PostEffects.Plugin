@@ -130,6 +130,7 @@ namespace CRC3D3.PostEffects.Plugin
         {
             _opaquePass.SetRequestedInput(DepthInput.None);
             _postPass.SetRequestedInput(DepthInput.None);
+            _maskPass.SetIncludeOccluders(false);
         }
 
         private void Prepare(Camera camera)
@@ -173,7 +174,7 @@ namespace CRC3D3.PostEffects.Plugin
             var enqueued = false;
             if (CharacterMask.IsRequested(camera))
             {
-                _maskPass.includeOccluders = CharacterMask.IncludeOccluders(camera);
+                _maskPass.SetIncludeOccluders(CharacterMask.IncludeOccluders(camera));
                 Enqueue(renderer, _maskPass, _maskPass.ticket, camera);
                 enqueued = true;
             }

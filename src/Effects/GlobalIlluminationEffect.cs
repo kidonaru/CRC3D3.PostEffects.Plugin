@@ -74,7 +74,7 @@ namespace CRC3D3.PostEffects.Plugin
             }
         }
 
-        // 遮蔽物を含めないマスクは採らない。CharacterMaskPass が背景の深度を描かず、家具の後ろにいるキャラの形で手前の家具の間接光まで消える
+        // 遮蔽物を含めないマスクは採らない。背景に隠れたキャラの画素まで白くなり、家具の後ろにいるキャラの形で手前の家具の間接光まで消える
         private void OnPreCull()
         {
             if (excludeCharacters)
