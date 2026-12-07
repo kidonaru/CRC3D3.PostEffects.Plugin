@@ -73,7 +73,7 @@
 
 ## 計画を書くときの決まり
 
-- `superpowers:writing-plans` スキルで書き、`plan-review` スキルでレビューして、妥当な指摘を取り込んでから実装に入る
+- pstack の **Multi-phase plan** playbook に従って計画を書いてから実装に入る
 - 計画 1 と同じ形にする（Global Constraints、Review Focus、Task ごとの Files / Interfaces / Steps、各 Task の終わりでビルドとテストが通る）
 - `docs/crc-porting-notes.md` と `docs/progress.md` の「裁定」を読み、前の計画で分かった事情を反映する
 - 各 Task に実機確認の手順を入れる。ON/OFF のスクリーンショット、`tail_log` に例外が無いこと、全 OFF でカメラ設定が戻ること

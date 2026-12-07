@@ -34,7 +34,6 @@ COM3D2 版 `COM3D2.PostEffects.Plugin` を CRC 3D 3（URP）へ全移植する�
 ## ユーザーが事前に許可したこと（2026-11-29）
 
 - 実機確認のために、起動中の CRC 3D 3 を**確認なしで終了・再起動してよい**
-- plan-review・code-review は確認を待たずに進めてよい
 
 ## してはいけないこと
 
