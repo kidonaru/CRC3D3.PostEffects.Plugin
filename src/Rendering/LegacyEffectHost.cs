@@ -18,6 +18,7 @@ namespace CRC3D3.PostEffects.Plugin
 
         private readonly LegacyEffectPass _opaquePass = new LegacyEffectPass(EffectStage.AfterOpaque);
         private readonly LegacyEffectPass _postPass = new LegacyEffectPass(EffectStage.AfterPostProcess);
+        private readonly OutlineDepthPass _outlineDepthPass = new OutlineDepthPass();
         private readonly CharacterMaskPass _maskPass = new CharacterMaskPass();
         private readonly WaterMaskPass _waterMaskPass = new WaterMaskPass();
 
@@ -172,6 +173,10 @@ namespace CRC3D3.PostEffects.Plugin
 
             var renderer = camera.GetUniversalAdditionalCameraData().scriptableRenderer;
             var enqueued = false;
+            if ((_opaquePass.requestedInput | _postPass.requestedInput) != DepthInput.None)
+            {
+                Enqueue(renderer, _outlineDepthPass, _outlineDepthPass.ticket, camera);
+            }
             if (CharacterMask.IsRequested(camera))
             {
                 _maskPass.SetIncludeOccluders(CharacterMask.IncludeOccluders(camera));
