@@ -35,6 +35,14 @@ namespace CRC3D3.PostEffects.Plugin
             // 戻り値で分岐する形は採らない。取れないときの weights は全部 0 で、TimeOfDayBlend.Blend がそのまま昼の濃さを返す
             TimeOfDaySource.TryGetWeights(out var weights);
 
+            component.highPrecisionRamp = setting.highPrecisionRamp;
+            component.exponentialSquared = setting.exponentialSquared;
+            component.sunInfluence = setting.ResolveSunInfluence(weights);
+            component.sunSpread = setting.sunSpread;
+            component.autoSunColor = !setting.sunColorByTime && setting.autoSunColor;
+            component.sunColor = setting.sunColorByTime
+                ? TimeOfDayBlend.Blend(setting.daySunColor, setting.twilightSunColor, setting.nightSunColor, weights)
+                : setting.sunColor;
             component.distanceFogEnabled = setting.distanceFogEnabled;
             component.distanceFogSkybox = setting.distanceFogSkybox;
             component.distanceFogEndDistance = setting.distanceFogEndDistance;
@@ -81,6 +89,12 @@ namespace CRC3D3.PostEffects.Plugin
         {
             var c = _capturedSetting;
             _capturedEnabled = component.enabled;
+            c.highPrecisionRamp = component.highPrecisionRamp;
+            c.exponentialSquared = component.exponentialSquared;
+            c.sunInfluence = component.sunInfluence;
+            c.sunSpread = component.sunSpread;
+            c.autoSunColor = component.autoSunColor;
+            c.sunColor = component.sunColor;
             c.distanceFogEnabled = component.distanceFogEnabled;
             c.distanceFogSkybox = component.distanceFogSkybox;
             c.distanceFogEndDistance = component.distanceFogEndDistance;
@@ -101,6 +115,12 @@ namespace CRC3D3.PostEffects.Plugin
         {
             var c = _capturedSetting;
             component.enabled = _capturedEnabled;
+            component.highPrecisionRamp = c.highPrecisionRamp;
+            component.exponentialSquared = c.exponentialSquared;
+            component.sunInfluence = c.sunInfluence;
+            component.sunSpread = c.sunSpread;
+            component.autoSunColor = c.autoSunColor;
+            component.sunColor = c.sunColor;
             component.distanceFogEnabled = c.distanceFogEnabled;
             component.distanceFogSkybox = c.distanceFogSkybox;
             component.distanceFogEndDistance = c.distanceFogEndDistance;
@@ -144,6 +164,67 @@ namespace CRC3D3.PostEffects.Plugin
 
         public override void DrawContent(GUIView view)
         {
+            view.DrawToggle("高精度グラデーション", setting.highPrecisionRamp, 250, 20, value =>
+            {
+                setting.highPrecisionRamp = value;
+                SetDirty();
+            });
+            view.DrawToggle("光の影響度を時間帯で変える", setting.sunInfluenceByTime, 250, 20, value =>
+            {
+                setting.sunInfluenceByTime = value;
+                SetDirty();
+            });
+            if (setting.sunInfluenceByTime)
+            {
+                DrawSlider(view, "影響度・昼", 0f, 1f, StylisticFogSetting.DefaultDaySunInfluence,
+                    setting.daySunInfluence, v => setting.daySunInfluence = v);
+                DrawSlider(view, "影響度・朝夕", 0f, 1f, StylisticFogSetting.DefaultTwilightSunInfluence,
+                    setting.twilightSunInfluence, v => setting.twilightSunInfluence = v);
+                DrawSlider(view, "影響度・夜", 0f, 1f, StylisticFogSetting.DefaultNightSunInfluence,
+                    setting.nightSunInfluence, v => setting.nightSunInfluence = v);
+            }
+            else
+            {
+                DrawSlider(view, "太陽光の影響度", 0f, 1f, 0f,
+                    setting.sunInfluence, v => setting.sunInfluence = v);
+            }
+            if (setting.sunInfluenceByTime || setting.sunInfluence > 0f)
+            {
+                DrawSlider(view, "光の集中度", 1f, 64f, 8f,
+                    setting.sunSpread, v => setting.sunSpread = v);
+                view.DrawToggle("太陽光の色を時間帯で変える", setting.sunColorByTime, 250, 20, value =>
+                {
+                    setting.sunColorByTime = value;
+                    SetDirty();
+                });
+                if (setting.sunColorByTime)
+                {
+                    view.DrawColor(view.GetColorFieldCache("太陽光の色（昼）", false),
+                        setting.daySunColor, StylisticFogSetting.DefaultDaySunColor,
+                        color => { setting.daySunColor = color; SetDirty(); }, "光の色・昼");
+                    view.DrawColor(view.GetColorFieldCache("太陽光の色（朝夕）", false),
+                        setting.twilightSunColor, StylisticFogSetting.DefaultTwilightSunColor,
+                        color => { setting.twilightSunColor = color; SetDirty(); }, "光の色・朝夕");
+                    view.DrawColor(view.GetColorFieldCache("太陽光の色（夜）", false),
+                        setting.nightSunColor, StylisticFogSetting.DefaultNightSunColor,
+                        color => { setting.nightSunColor = color; SetDirty(); }, "光の色・夜");
+                }
+                else
+                {
+                    view.DrawToggle("太陽光の色を自動取得", setting.autoSunColor, 250, 20, value =>
+                    {
+                        setting.autoSunColor = value;
+                        SetDirty();
+                    });
+                    if (!setting.autoSunColor)
+                    {
+                        view.DrawColor(view.GetColorFieldCache("太陽光の色", false),
+                            setting.sunColor, Color.white, color => { setting.sunColor = color; SetDirty(); });
+                    }
+                }
+            }
+            view.DrawHorizontalLine(Color.gray);
+
             view.DrawToggle("距離フォグ", setting.distanceFogEnabled, 250, 20, value =>
             {
                 setting.distanceFogEnabled = value;
@@ -167,7 +248,12 @@ namespace CRC3D3.PostEffects.Plugin
                     setting.distanceLastColor, color => setting.distanceLastColor = color,
                     setting.distanceSkyDensity);
 
-                DrawSlider(view, "到達距離", 0f, 1000f, 100f,
+                view.DrawToggle("指数二乗（Exp²）", setting.exponentialSquared, 250, 20, value =>
+                {
+                    setting.exponentialSquared = value;
+                    SetDirty();
+                });
+                DrawSlider(view, setting.exponentialSquared ? "95%到達距離" : "到達距離", 0f, 1000f, 100f,
                     setting.distanceFogEndDistance, v => setting.distanceFogEndDistance = v);
             }
 
@@ -254,6 +340,20 @@ namespace CRC3D3.PostEffects.Plugin
 
             if (source == StylisticFogEffect.ColorSource.Sky)
             {
+                DrawSlider(view, "指定色の割合", 0f, 1f, 0f,
+                    skyDensity.colorMix, v => skyDensity.colorMix = v);
+                if (skyDensity.colorMix > 0f)
+                {
+                    view.DrawColor(view.GetColorFieldCache(label + "の色（昼）", false),
+                        skyDensity.dayColor, SkyFogDensity.DefaultDayColor,
+                        color => { skyDensity.dayColor = color; SetDirty(); }, "霧の色・昼");
+                    view.DrawColor(view.GetColorFieldCache(label + "の色（朝夕）", false),
+                        skyDensity.twilightColor, SkyFogDensity.DefaultTwilightColor,
+                        color => { skyDensity.twilightColor = color; SetDirty(); }, "霧の色・朝夕");
+                    view.DrawColor(view.GetColorFieldCache(label + "の色（夜）", false),
+                        skyDensity.nightColor, SkyFogDensity.DefaultNightColor,
+                        color => { skyDensity.nightColor = color; SetDirty(); }, "霧の色・夜");
+                }
                 DrawSlider(view, "昼の開始の濃さ", 0f, 1f, SkyFogDensity.DefaultFirst,
                     skyDensity.dayFirst, v => skyDensity.dayFirst = v);
                 DrawSlider(view, "昼の終了の濃さ", 0f, 1f, SkyFogDensity.DefaultDayLast,

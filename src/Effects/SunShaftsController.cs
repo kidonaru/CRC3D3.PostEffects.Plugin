@@ -72,7 +72,7 @@ namespace CRC3D3.PostEffects.Plugin
         }
 
         // CRC のメインの平行光源。GameMain.MainLight が無い場面 (タイトルなど) は RenderSettings.sun を使う
-        private static Transform FindMainLight()
+        internal static Transform FindMainLight()
         {
             var mainLight = GameMain.MainLight;
             if (mainLight != null && mainLight.isActiveAndEnabled)

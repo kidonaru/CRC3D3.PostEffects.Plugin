@@ -6,11 +6,17 @@ namespace CRC3D3.PostEffects.Plugin
     public static class SkyFogColor
     {
         /// <summary>
-        /// 空の色の RGB に、時間帯ごとの濃さを重みで混ぜたアルファを付けた開始色と終了色を返す。重みの扱いは TimeOfDayBlend.Blend と同じで、和が 0 なら昼の濃さになる。
+        /// 空に指定色を混ぜ、開始と終了のアルファには時間帯ごとの濃さを使う。
         /// 濃さは 0〜1 に収め、有限でない欄はその欄の既定値として扱う
         /// </summary>
         public static void Resolve(Color sky, SkyFogDensity density, TimeOfDayWeights weights, out Color first, out Color last)
         {
+            var mix = Sanitize(density.colorMix, 0f);
+            if (mix > 0f)
+            {
+                var tint = TimeOfDayBlend.Blend(density.dayColor, density.twilightColor, density.nightColor, weights);
+                sky = Color.Lerp(sky, tint, mix);
+            }
             first = WithAlpha(sky, TimeOfDayBlend.Blend(
                 Sanitize(density.dayFirst, SkyFogDensity.DefaultFirst),
                 Sanitize(density.twilightFirst, SkyFogDensity.DefaultFirst),

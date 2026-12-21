@@ -25,6 +25,13 @@ namespace CRC3D3.PostEffects.Plugin
 
         public Shader shader;
 
+        public bool highPrecisionRamp;
+        public bool exponentialSquared;
+        public float sunInfluence;
+        public float sunSpread = 8f;
+        public bool autoSunColor = true;
+        public Color sunColor = Color.white;
+
         public bool distanceFogEnabled = true;
         public bool distanceFogSkybox = false;
         public float distanceFogEndDistance = 100f;
@@ -45,6 +52,7 @@ namespace CRC3D3.PostEffects.Plugin
 
         private Camera _camera;
         private Material _material;
+        private Shader _advancedShader;
         private Texture2D _distanceGradientTexture;
         private Texture2D _heightGradientTexture;
         // 焼き済みグラデーションの元になった色。変化したときだけ焼き直す
@@ -90,15 +98,26 @@ namespace CRC3D3.PostEffects.Plugin
         [ImageEffectOpaque]
         private void OnRenderImage(RenderTexture source, RenderTexture destination)
         {
-            if (shader == null || !shader.isSupported)
+            var light = sunInfluence > 0f ? SunShaftsController.FindMainLight() : null;
+            var advanced = light != null || (distanceFogEnabled && exponentialSquared);
+            if (advanced && _advancedShader == null)
+            {
+                _advancedShader = EffectShaders.GetShader(EffectShaders.CrcPostEffects, "StylisticFogUrp");
+            }
+            var activeShader = advanced ? _advancedShader : shader;
+            if (activeShader == null || !activeShader.isSupported)
             {
                 Graphics.Blit(source, destination);
                 return;
             }
 
-            if (_material == null)
+            if (_material == null || _material.shader != activeShader)
             {
-                _material = new Material(shader);
+                if (_material != null)
+                {
+                    DestroyImmediate(_material);
+                }
+                _material = new Material(activeShader);
                 _material.hideFlags = HideFlags.DontSave;
             }
 
@@ -109,7 +128,30 @@ namespace CRC3D3.PostEffects.Plugin
                 return;
             }
 
-            Graphics.Blit(source, destination, _material, (int)pass);
+            if (advanced)
+            {
+                SetAdvancedUniforms(pass, light);
+            }
+            Graphics.Blit(source, destination, _material, advanced ? 0 : (int)pass);
+        }
+
+        private void SetAdvancedUniforms(FogPass pass, Transform light)
+        {
+            var projection = GL.GetGPUProjectionMatrix(targetCamera.projectionMatrix, false);
+            _material.SetVector("_ProjectionScale",
+                new Vector4(projection.m00, projection.m11, projection.m02, projection.m12));
+            _material.SetInt("_FogPass", (int)pass);
+            _material.SetInt("_ExpSquared", exponentialSquared ? 1 : 0);
+            var direction = TimeOfDaySource.skyLightDirection;
+            if (light != null && (direction == Vector3.zero || RenderSettings.skybox == null))
+            {
+                direction = -light.forward;
+            }
+            var sun = autoSunColor && light != null ? light.GetComponent<Light>() : null;
+            var color = sun != null ? sun.color : sunColor;
+            _material.SetVector("_SunDirection", new Vector4(direction.x, direction.y, direction.z,
+                light != null ? Mathf.Clamp01(sunInfluence) : 0f));
+            _material.SetVector("_SunColor", new Vector4(color.r, color.g, color.b, Mathf.Clamp(sunSpread, 1f, 64f)));
         }
 
         private FogPass SetMaterialUniforms()
@@ -190,9 +232,14 @@ namespace CRC3D3.PostEffects.Plugin
         }
 
         // 開始色→終了色の線形グラデーションを 1 ラインのテクスチャに焼く
-        private static Texture2D BakeGradient(
+        private Texture2D BakeGradient(
             ref Texture2D texture, int width, Color first, Color last, ref Color bakedFirst, ref Color bakedLast)
         {
+            var format = highPrecisionRamp ? TextureFormat.RGBAHalf : TextureFormat.ARGB32;
+            if (texture != null && texture.format != format)
+            {
+                DestroyBaked(ref texture);
+            }
             if (texture != null && bakedFirst == first && bakedLast == last)
             {
                 return texture;
@@ -200,7 +247,7 @@ namespace CRC3D3.PostEffects.Plugin
 
             if (texture == null)
             {
-                texture = new Texture2D(width, 1, TextureFormat.ARGB32, false, false)
+                texture = new Texture2D(width, 1, format, false, false)
                 {
                     name = "StylisticFog Ramp",
                     hideFlags = HideFlags.DontSave,

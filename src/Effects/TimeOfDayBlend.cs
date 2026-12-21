@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace CRC3D3.PostEffects.Plugin
 {
     /// <summary>昼・朝夕・夜の混ざり具合。和が 1 とは限らない。</summary>
@@ -24,6 +26,15 @@ namespace CRC3D3.PostEffects.Plugin
                 return day;
 
             return (float)((day * dayWeight + twilight * twilightWeight + night * nightWeight) / totalWeight);
+        }
+
+        public static Color Blend(Color day, Color twilight, Color night, TimeOfDayWeights weights)
+        {
+            return new Color(
+                Blend(day.r, twilight.r, night.r, weights),
+                Blend(day.g, twilight.g, night.g, weights),
+                Blend(day.b, twilight.b, night.b, weights),
+                Blend(day.a, twilight.a, night.a, weights));
         }
 
         private static float SanitizeWeight(float weight)

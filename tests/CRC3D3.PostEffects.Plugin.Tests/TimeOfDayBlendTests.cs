@@ -1,9 +1,24 @@
+using UnityEngine;
 using Xunit;
 
 namespace CRC3D3.PostEffects.Plugin.Tests
 {
     public class TimeOfDayBlendTests
     {
+        [Fact]
+        public void 時間帯の重みで色を混ぜる()
+        {
+            var weights = new TimeOfDayWeights { day = 1f, twilight = 2f, night = 1f };
+            var color = TimeOfDayBlend.Blend(Color.red, Color.green, Color.blue, weights);
+            Assert.Equal(new Color(0.25f, 0.5f, 0.25f), color);
+        }
+
+        [Fact]
+        public void 時刻が不明なら昼の色になる()
+        {
+            Assert.Equal(Color.red, TimeOfDayBlend.Blend(Color.red, Color.green, Color.blue, default));
+        }
+
         [Fact]
         public void 昼だけなら昼の値()
         {

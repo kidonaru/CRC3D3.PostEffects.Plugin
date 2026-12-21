@@ -22,6 +22,32 @@ namespace CRC3D3.PostEffects.Plugin.Tests
         }
 
         [Fact]
+        public void 空に時間帯別の指定色を混ぜても濃さは変わらない()
+        {
+            var density = Density();
+            density.colorMix = 0.5f;
+            density.dayColor = Color.red;
+            density.twilightColor = Color.blue;
+            var weights = new TimeOfDayWeights { day = 1f, twilight = 1f };
+            SkyFogColor.Resolve(Color.white, density, weights, out var first, out var last);
+            Assert.Equal(0.75f, first.r, 4);
+            Assert.Equal(0.5f, first.g, 4);
+            Assert.Equal(0.75f, first.b, 4);
+            Assert.Equal(0.15f, first.a, 4);
+            Assert.Equal(0.8f, last.a, 4);
+        }
+
+        [Fact]
+        public void 指定色の割合が一なら夜は空の色に依存しない()
+        {
+            var density = Density();
+            density.colorMix = 1f;
+            density.nightColor = Color.blue;
+            SkyFogColor.Resolve(Sky, density, Night, out _, out var last);
+            Assert.Equal(new Color(0f, 0f, 1f, 0.3f), last);
+        }
+
+        [Fact]
         public void 色は空のRGBのまま()
         {
             SkyFogColor.Resolve(Sky, Density(), Night, out var first, out var last);

@@ -10,6 +10,119 @@ namespace CRC3D3.PostEffects.Plugin.Tests
 {
     public class PresetXmlTests
     {
+        private static StylisticFogSetting RoundTripFog(PostEffectsPreset preset)
+        {
+            var loaded = PresetXml.Load(new StringReader(SaveToString(preset)), out var error);
+            Assert.Null(error);
+            return loaded.stylisticFog;
+        }
+
+        [Fact]
+        public void 旧プリセットでは従来のフォグを使う()
+        {
+            const string xml = "<PostEffectsPreset><stylisticFog><enabled>true</enabled></stylisticFog></PostEffectsPreset>";
+            var fog = PresetXml.Load(new StringReader(xml), out var error).stylisticFog;
+            Assert.Null(error);
+            Assert.True(fog.enabled);
+            Assert.False(fog.sunColorByTime);
+            Assert.False(fog.sunInfluenceByTime);
+            Assert.Equal(0f, fog.distanceSkyDensity.colorMix);
+            Assert.Equal(0f, fog.heightSkyDensity.colorMix);
+            Assert.False(fog.highPrecisionRamp);
+            Assert.False(fog.exponentialSquared);
+            Assert.Equal(0f, fog.sunInfluence);
+        }
+
+        [Fact]
+        public void 旧プリセットで光の色だけ時間帯別でも影響度は一律になる()
+        {
+            const string xml = "<PostEffectsPreset><stylisticFog><sunInfluence>0.25</sunInfluence>" +
+                "<sunColorByTime>true</sunColorByTime></stylisticFog></PostEffectsPreset>";
+            var fog = PresetXml.Load(new StringReader(xml), out var error).stylisticFog;
+            Assert.Null(error);
+            Assert.True(fog.sunColorByTime);
+            Assert.Equal(0.25f, fog.ResolveSunInfluence(new TimeOfDayWeights { night = 1f }));
+        }
+
+        [Fact]
+        public void 固定色でも時間帯別の影響度を保存できオフにすると一律の値に戻る()
+        {
+            var preset = new PostEffectsPreset();
+            var fog = preset.stylisticFog;
+            fog.autoSunColor = false;
+            fog.sunInfluence = 0.25f;
+            fog.sunInfluenceByTime = true;
+            fog.daySunInfluence = 0.7f;
+            fog.twilightSunInfluence = 0.6f;
+            fog.nightSunInfluence = 0f;
+            var loaded = RoundTripFog(preset);
+            Assert.False(loaded.sunColorByTime);
+            Assert.Equal(0.7f, loaded.ResolveSunInfluence(default));
+            Assert.Equal(0f, loaded.ResolveSunInfluence(new TimeOfDayWeights { night = 1f }));
+            var transition = new TimeOfDayWeights { twilight = 1f, night = 1f };
+            Assert.Equal(0.3f, loaded.ResolveSunInfluence(transition), 4);
+            loaded.sunInfluenceByTime = false;
+            Assert.Equal(0.25f, loaded.ResolveSunInfluence(transition));
+        }
+
+        [Fact]
+        public void 距離と高さのフォグで別々に指定色を保存できる()
+        {
+            var preset = new PostEffectsPreset();
+            var distance = preset.stylisticFog.distanceSkyDensity;
+            distance.colorMix = 0.8f;
+            distance.dayColor = UnityEngine.Color.red;
+            distance.twilightColor = UnityEngine.Color.green;
+            distance.nightColor = UnityEngine.Color.blue;
+            preset.stylisticFog.heightSkyDensity.colorMix = 0.2f;
+            var loaded = RoundTripFog(preset);
+            Assert.Equal(0.8f, loaded.distanceSkyDensity.colorMix);
+            Assert.Equal(distance.dayColor, loaded.distanceSkyDensity.dayColor);
+            Assert.Equal(distance.twilightColor, loaded.distanceSkyDensity.twilightColor);
+            Assert.Equal(distance.nightColor, loaded.distanceSkyDensity.nightColor);
+            Assert.Equal(0.2f, loaded.heightSkyDensity.colorMix);
+        }
+
+        [Fact]
+        public void フォグの精度と減衰と太陽光を保存して読み戻せる()
+        {
+            var preset = new PostEffectsPreset();
+            var fog = preset.stylisticFog;
+            fog.highPrecisionRamp = true;
+            fog.exponentialSquared = true;
+            fog.sunInfluence = 0.6f;
+            fog.sunSpread = 12f;
+            fog.autoSunColor = false;
+            fog.sunColor = new UnityEngine.Color(1f, 0.6f, 0.4f);
+            var loaded = RoundTripFog(preset);
+            Assert.True(loaded.highPrecisionRamp);
+            Assert.True(loaded.exponentialSquared);
+            Assert.Equal(0.6f, loaded.sunInfluence);
+            Assert.Equal(12f, loaded.sunSpread);
+            Assert.False(loaded.autoSunColor);
+            Assert.Equal(fog.sunColor, loaded.sunColor);
+        }
+
+        [Fact]
+        public void 時間帯別の太陽光の色と元の固定色を保存して読み戻せる()
+        {
+            var preset = new PostEffectsPreset();
+            var fog = preset.stylisticFog;
+            fog.autoSunColor = false;
+            fog.sunColor = UnityEngine.Color.gray;
+            fog.sunColorByTime = true;
+            fog.daySunColor = UnityEngine.Color.red;
+            fog.twilightSunColor = UnityEngine.Color.green;
+            fog.nightSunColor = UnityEngine.Color.blue;
+            var loaded = RoundTripFog(preset);
+            Assert.True(loaded.sunColorByTime);
+            Assert.Equal(fog.daySunColor, loaded.daySunColor);
+            Assert.Equal(fog.twilightSunColor, loaded.twilightSunColor);
+            Assert.Equal(fog.nightSunColor, loaded.nightSunColor);
+            Assert.False(loaded.autoSunColor);
+            Assert.Equal(fog.sunColor, loaded.sunColor);
+        }
+
         [Fact]
         public void フォグの色の指定の空に合わせるが保存して読み戻せる()
         {

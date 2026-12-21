@@ -167,7 +167,7 @@
     <enabled>true</enabled>
     <distanceFogEnabled>true</distanceFogEnabled>
     <distanceFogSkybox>false</distanceFogSkybox>
-    <distanceFogEndDistance>400</distanceFogEndDistance>
+    <distanceFogEndDistance>480</distanceFogEndDistance>
     <distanceColorSource>Sky</distanceColorSource>
     <distanceFirstColor>
       <r>0.85</r>
@@ -184,11 +184,30 @@
     <distanceRampPath />
     <distanceSkyDensity>
       <dayFirst>0</dayFirst>
-      <dayLast>0.5</dayLast>
+      <dayLast>0.34</dayLast>
       <twilightFirst>0</twilightFirst>
-      <twilightLast>0.6</twilightLast>
+      <twilightLast>0.43</twilightLast>
       <nightFirst>0</nightFirst>
-      <nightLast>0.75</nightLast>
+      <nightLast>0.44</nightLast>
+      <colorMix>0.8</colorMix>
+      <dayColor>
+        <r>0.84313725</r>
+        <g>0.81176471</g>
+        <b>0.82352941</b>
+        <a>1.0</a>
+      </dayColor>
+      <twilightColor>
+        <r>0.85490196</r>
+        <g>0.63921569</g>
+        <b>0.50980392</b>
+        <a>1.0</a>
+      </twilightColor>
+      <nightColor>
+        <r>0.1254902</r>
+        <g>0.15686275</g>
+        <b>0.24313725</b>
+        <a>1.0</a>
+      </nightColor>
     </distanceSkyDensity>
     <heightFogEnabled>false</heightFogEnabled>
     <heightFogSkybox>true</heightFogSkybox>
@@ -209,6 +228,33 @@
       <a>1</a>
     </heightLastColor>
     <heightRampPath />
+    <highPrecisionRamp>true</highPrecisionRamp>
+    <exponentialSquared>true</exponentialSquared>
+    <sunInfluence>0.25</sunInfluence>
+    <sunInfluenceByTime>true</sunInfluenceByTime>
+    <daySunInfluence>0.5</daySunInfluence>
+    <twilightSunInfluence>0.4</twilightSunInfluence>
+    <nightSunInfluence>0.35</nightSunInfluence>
+    <sunSpread>10</sunSpread>
+    <sunColorByTime>true</sunColorByTime>
+    <daySunColor>
+      <r>1.0</r>
+      <g>0.95686275</g>
+      <b>0.8745098</b>
+      <a>1.0</a>
+    </daySunColor>
+    <twilightSunColor>
+      <r>1.0</r>
+      <g>0.76862745</g>
+      <b>0.56078431</b>
+      <a>1.0</a>
+    </twilightSunColor>
+    <nightSunColor>
+      <r>0.38039216</r>
+      <g>0.43921569</g>
+      <b>0.54117647</b>
+      <a>1.0</a>
+    </nightSunColor>
   </stylisticFog>
   <cinematicDepthOfField>
     <enabled>false</enabled>
