@@ -11,14 +11,16 @@ namespace CRC3D3.PostEffects.Plugin.Tests
     public class PresetXmlTests
     {
         [Theory]
-        [InlineData("", 0.2f)]
-        [InlineData("<exposure>0</exposure>", 0f)]
-        public void GT7の露出補正は省略時だけ既定値を使う(string exposure, float expected)
+        [InlineData("", 0f, 0.6f)]
+        [InlineData("<exposure>0.2</exposure>", 0.2f, 0.6f)]
+        [InlineData("<linearSection>0.444</linearSection>", 0f, 0.444f)]
+        public void GT7の露出補正と線形区間は省略した項目だけ既定値を使う(string fields, float exposure, float linearSection)
         {
-            var xml = $"<PostEffectsPreset><gt7ToneMap><enabled>true</enabled>{exposure}</gt7ToneMap></PostEffectsPreset>";
+            var xml = $"<PostEffectsPreset><gt7ToneMap><enabled>true</enabled>{fields}</gt7ToneMap></PostEffectsPreset>";
             var preset = PresetXml.Load(new StringReader(xml), out var error);
             Assert.Null(error);
-            Assert.Equal(expected, preset.gt7ToneMap.exposure);
+            Assert.Equal(exposure, preset.gt7ToneMap.exposure);
+            Assert.Equal(linearSection, preset.gt7ToneMap.linearSection);
         }
 
         [Fact]

@@ -23,7 +23,8 @@
   </gtToneMap>
   <gt7ToneMap>
     <enabled>true</enabled>
-    <exposure>0.2</exposure>
+    <exposure>0</exposure>
+    <linearSection>0.6</linearSection>
   </gt7ToneMap>
   <bloom>
     <separation>
