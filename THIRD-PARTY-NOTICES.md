@@ -33,6 +33,12 @@ AntialiasingAsPostEffect・Blur）は、再配布してよいと書面で確か�
 - ライセンス: MIT License（全文は `unity/Assets/Shaders/CORTAO/LICENSE.txt`）
 - Copyright (c) 2026 Daniel Isheden
 
+### GT7 Tone Mapping
+
+- [Polyphony Digital の公開実装](https://blog.selfshadow.com/publications/s2025-shading-course/pdi/supplemental/gt7_tone_mapping.cpp) の SDR モードと ICtCp による彩度調整を `crcposteffects` の `GT7ToneMap.shader` と `GT7ToneMapEffect.cs` に移植。
+- MIT License（本文は下記）
+- Copyright (c) 2025 Polyphony Digital Inc.
+
 ## 同梱のシェーダーバンドル（`assets/PostEffects/Shaders/`）
 
 | バンドル | 出典 | ライセンス |

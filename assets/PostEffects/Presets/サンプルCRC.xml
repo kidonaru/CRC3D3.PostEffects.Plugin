@@ -13,7 +13,7 @@
     <nightTemperature>-8</nightTemperature>
   </whiteBalance>
   <gtToneMap>
-    <enabled>true</enabled>
+    <enabled>false</enabled>
     <maxBrightness>1.5</maxBrightness>
     <contrast>1</contrast>
     <linearStart>0.64</linearStart>
@@ -21,6 +21,10 @@
     <blackTightness>1.54</blackTightness>
     <blackOffset>0</blackOffset>
   </gtToneMap>
+  <gt7ToneMap>
+    <enabled>true</enabled>
+    <exposure>0.2</exposure>
+  </gt7ToneMap>
   <bloom>
     <separation>
       <enabled>true</enabled>

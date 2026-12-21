@@ -64,12 +64,7 @@ namespace CRC3D3.PostEffects.Plugin
             });
         }
 
-        // トーンカーブのプレビュー (パラメータ変更時のみ再描画)
-        private Texture2D _curveTexture;
-        private readonly GTToneMapSetting _curveCache = new GTToneMapSetting();
-
-        private const int CurveWidth = 128;
-        private const int CurveHeight = 48;
+        private readonly ToneCurvePreview _preview = new ToneCurvePreview();
 
         // GTToneMap.shader の GTToneMap() と同式のスカラー版
         private static float EvaluateToneMap(GTToneMapSetting s, float x)
@@ -101,83 +96,16 @@ namespace CRC3D3.PostEffects.Plugin
             return t * t * (3f - 2f * t);
         }
 
-        private bool IsCurveDirty()
+        private float EvaluatePreview(float input)
         {
-            var s = setting;
-            var c = _curveCache;
-            return _curveTexture == null ||
-                   c.maxBrightness != s.maxBrightness ||
-                   c.contrast != s.contrast ||
-                   c.linearStart != s.linearStart ||
-                   c.linearLength != s.linearLength ||
-                   c.blackTightness != s.blackTightness ||
-                   c.blackOffset != s.blackOffset;
-        }
-
-        private void UpdateCurveTexture()
-        {
-            if (!IsCurveDirty())
-            {
-                return;
-            }
-
-            var s = setting;
-            var c = _curveCache;
-            c.maxBrightness = s.maxBrightness;
-            c.contrast = s.contrast;
-            c.linearStart = s.linearStart;
-            c.linearLength = s.linearLength;
-            c.blackTightness = s.blackTightness;
-            c.blackOffset = s.blackOffset;
-
-            if (_curveTexture == null)
-            {
-                _curveTexture = new Texture2D(CurveWidth, CurveHeight, TextureFormat.ARGB32, false);
-                _curveTexture.hideFlags = HideFlags.HideAndDontSave;
-            }
-
-            var background = new Color(0.1f, 0.1f, 0.1f, 1f);
-            var gridColor = new Color(0.3f, 0.3f, 0.3f, 1f);
-            var curveColor = new Color(0.4f, 0.9f, 0.4f, 1f);
-
-            var pixels = new Color32[CurveWidth * CurveHeight];
-            for (int y = 0; y < CurveHeight; y++)
-            {
-                for (int x = 0; x < CurveWidth; x++)
-                {
-                    // 0.25 刻みのグリッド
-                    bool grid = (x % (CurveWidth / 4)) == 0 || (y % (CurveHeight / 4)) == 0;
-                    pixels[y * CurveWidth + x] = grid ? (Color32)gridColor : (Color32)background;
-                }
-            }
-
-            // 入力 0..1、出力は 0..max(1, P) で正規化して描画
-            float outputMax = Mathf.Max(1f, s.maxBrightness);
-            int prevY = -1;
-            for (int x = 0; x < CurveWidth; x++)
-            {
-                float input = (float)x / (CurveWidth - 1);
-                float output = Mathf.Clamp01(EvaluateToneMap(s, input) / outputMax);
-                int py = Mathf.Clamp(Mathf.RoundToInt(output * (CurveHeight - 1)), 0, CurveHeight - 1);
-
-                // 縦方向の飛びを線で繋ぐ
-                int y0 = prevY < 0 ? py : Mathf.Min(prevY, py);
-                int y1 = prevY < 0 ? py : Mathf.Max(prevY, py);
-                for (int y = y0; y <= y1; y++)
-                {
-                    pixels[y * CurveWidth + x] = (Color32)curveColor;
-                }
-                prevY = py;
-            }
-
-            _curveTexture.SetPixels32(pixels);
-            _curveTexture.Apply(false);
+            return EvaluateToneMap(setting, input) / Mathf.Max(1f, setting.maxBrightness);
         }
 
         public override void DrawContent(GUIView view)
         {
-            UpdateCurveTexture();
-            view.DrawTexture(_curveTexture, CurveWidth, CurveHeight);
+            var s = setting;
+            _preview.Draw(view, (s.maxBrightness, s.contrast, s.linearStart, s.linearLength,
+                s.blackTightness, s.blackOffset), EvaluatePreview);
 
             DrawSlider(view, "最大輝度", 1f, 100f, 1f, setting.maxBrightness, v => setting.maxBrightness = v);
             DrawSlider(view, "コントラスト", 0f, 5f, 1f, setting.contrast, v => setting.contrast = v);

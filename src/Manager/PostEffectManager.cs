@@ -91,6 +91,7 @@ namespace CRC3D3.PostEffects.Plugin
             nameof(EffectSettings.tonemappingColorGrading),
             nameof(EffectSettings.whiteBalance),
             nameof(EffectSettings.gtToneMap),
+            nameof(EffectSettings.gt7ToneMap),
             nameof(EffectSettings.sepia),
             nameof(EffectSettings.grayscale),
             nameof(EffectSettings.casSharpen),
@@ -114,6 +115,7 @@ namespace CRC3D3.PostEffects.Plugin
             Add(EffectCategory.ColorTone, nameof(EffectSettings.tonemappingColorGrading), new TonemappingColorGradingController());
             Add(EffectCategory.ColorTone, nameof(EffectSettings.whiteBalance), new WhiteBalanceController());
             Add(EffectCategory.ColorTone, nameof(EffectSettings.gtToneMap), new GTToneMapController());
+            Add(EffectCategory.ColorTone, nameof(EffectSettings.gt7ToneMap), new GT7ToneMapController());
 
             Add(EffectCategory.Bloom, nameof(EffectSettings.bloom), new BloomController());
             Add(EffectCategory.Bloom, nameof(EffectSettings.cinematicBloom), new CinematicBloomController());

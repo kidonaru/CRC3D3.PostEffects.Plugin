@@ -10,6 +10,79 @@ namespace CRC3D3.PostEffects.Plugin.Tests
 {
     public class PresetXmlTests
     {
+        [Theory]
+        [InlineData("", 0.2f)]
+        [InlineData("<exposure>0</exposure>", 0f)]
+        public void GT7の露出補正は省略時だけ既定値を使う(string exposure, float expected)
+        {
+            var xml = $"<PostEffectsPreset><gt7ToneMap><enabled>true</enabled>{exposure}</gt7ToneMap></PostEffectsPreset>";
+            var preset = PresetXml.Load(new StringReader(xml), out var error);
+            Assert.Null(error);
+            Assert.Equal(expected, preset.gt7ToneMap.exposure);
+        }
+
+        [Fact]
+        public void 旧プリセットのGTトーンマップは従来の方式を使う()
+        {
+            const string xml = "<PostEffectsPreset><gtToneMap><enabled>true</enabled><contrast>1.2</contrast></gtToneMap></PostEffectsPreset>";
+            var preset = PresetXml.Load(new StringReader(xml), out var error);
+            Assert.Null(error);
+            Assert.True(preset.gtToneMap.enabled);
+            Assert.False(preset.gt7ToneMap.enabled);
+            Assert.Equal(1.2f, preset.gtToneMap.contrast);
+        }
+
+        [Theory]
+        [InlineData("true", "true", false, true)]
+        [InlineData("true", "false", true, false)]
+        [InlineData("false", "true", false, false)]
+        public void 切り替え式のGT7プリセットを独立した設定に移す(string enabled, string useGT7, bool gtOn, bool gt7On)
+        {
+            var xml = $"<PostEffectsPreset><gtToneMap><enabled>{enabled}</enabled><useGT7>{useGT7}</useGT7>" +
+                "<gt7Exposure>-0.75</gt7Exposure><linearStart>0.64</linearStart></gtToneMap></PostEffectsPreset>";
+            var preset = PresetXml.Load(new StringReader(xml), out var error);
+            Assert.Null(error);
+            Assert.Equal(gtOn, preset.gtToneMap.enabled);
+            Assert.Equal(gt7On, preset.gt7ToneMap.enabled);
+            Assert.Equal(-0.75f, preset.gt7ToneMap.exposure);
+            Assert.Equal(0.64f, preset.gtToneMap.linearStart);
+            var saved = SaveToString(preset);
+            Assert.DoesNotContain("<useGT7>", saved);
+            Assert.DoesNotContain("<gt7Exposure>", saved);
+        }
+
+        [Fact]
+        public void GTとGT7を個別に保存し復元できる()
+        {
+            var source = new EffectSettings();
+            source.gtToneMap.linearStart = 0.64f;
+            source.gt7ToneMap = new GT7ToneMapSetting
+            {
+                enabled = true, exposure = -0.5f, peakNits = 320f, alpha = 0.4f,
+                grayPoint = 0.456f, linearSection = 0.511f, toeStrength = 1.4f,
+                blendRatio = 0.8f, fadeStart = 0.9f, fadeEnd = 1.3f
+            };
+            var preset = new PostEffectsPreset();
+            preset.CaptureFrom(source);
+            var target = new EffectSettings();
+            target.gtToneMap.enabled = true;
+            PresetXml.Load(new StringReader(SaveToString(preset)), out var error).ApplyTo(target);
+            Assert.Null(error);
+            Assert.False(target.gtToneMap.enabled);
+            Assert.Equal(0.64f, target.gtToneMap.linearStart);
+            var gt7 = target.gt7ToneMap;
+            Assert.True(gt7.enabled);
+            Assert.Equal(-0.5f, gt7.exposure);
+            Assert.Equal(320f, gt7.peakNits);
+            Assert.Equal(0.4f, gt7.alpha);
+            Assert.Equal(0.456f, gt7.grayPoint);
+            Assert.Equal(0.511f, gt7.linearSection);
+            Assert.Equal(1.4f, gt7.toeStrength);
+            Assert.Equal(0.8f, gt7.blendRatio);
+            Assert.Equal(0.9f, gt7.fadeStart);
+            Assert.Equal(1.3f, gt7.fadeEnd);
+        }
+
         private static StylisticFogSetting RoundTripFog(PostEffectsPreset preset)
         {
             var loaded = PresetXml.Load(new StringReader(SaveToString(preset)), out var error);

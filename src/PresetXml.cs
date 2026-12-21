@@ -27,6 +27,16 @@ namespace CRC3D3.PostEffects.Plugin
                     return null;
                 }
 
+                var gt = preset.gtToneMap;
+                if (gt.useGT7 || gt.gt7Exposure != 0f)
+                {
+                    preset.gt7ToneMap.enabled = gt.enabled && gt.useGT7;
+                    preset.gt7ToneMap.exposure = gt.gt7Exposure;
+                    gt.enabled = gt.enabled && !gt.useGT7;
+                    gt.useGT7 = false;
+                    gt.gt7Exposure = 0f;
+                }
+
                 error = null;
                 return preset;
             }

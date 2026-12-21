@@ -259,7 +259,7 @@ namespace CRC3D3.PostEffects.Plugin
 
         // エフェクトの設定項目はほぼ同じ体裁のスライダーなので、その定型をまとめたもの
         protected void DrawSlider(GUIView view, string label, float min, float max, float defaultValue,
-            float value, Action<float> onChanged, float step = 0.01f)
+            float value, Action<float> onChanged, float step = 0.01f, FloatFieldType fieldType = FloatFieldType.Float)
         {
             view.DrawSliderValue(new GUIView.SliderOption
             {
@@ -269,6 +269,7 @@ namespace CRC3D3.PostEffects.Plugin
                 min = min,
                 max = max,
                 step = step,
+                fieldType = fieldType,
                 defaultValue = defaultValue,
                 value = value,
                 onChanged = v => { onChanged(v); SetDirty(); },

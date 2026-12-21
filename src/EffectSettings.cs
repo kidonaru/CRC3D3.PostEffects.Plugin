@@ -17,6 +17,7 @@ namespace CRC3D3.PostEffects.Plugin
         public CasSharpenSetting casSharpen = new CasSharpenSetting();
         public WhiteBalanceSetting whiteBalance = new WhiteBalanceSetting();
         public GTToneMapSetting gtToneMap = new GTToneMapSetting();
+        public GT7ToneMapSetting gt7ToneMap = new GT7ToneMapSetting();
         public GrayscaleSetting grayscale = new GrayscaleSetting();
         public ContrastSetting contrast = new ContrastSetting();
         public FisheyeSetting fisheye = new FisheyeSetting();
