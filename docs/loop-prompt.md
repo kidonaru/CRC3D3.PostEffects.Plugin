@@ -16,7 +16,7 @@
 
 ### 1. 現在地をつかむ
 
-1. `CLAUDE.md`、`docs/progress.md`、`docs/roadmap.md` を読む
+1. `D:\CRC 3D 3\work\docs\repos\CRC3D3.PostEffects.Plugin.md`、`docs/progress.md`、`docs/roadmap.md` を読む
 2. `git status` と `git log --oneline -5` を見て、`docs/progress.md` と食い違いが無いか確かめる。
    コミットされていない変更が残っていたら、前回の途中なので、ビルドとテストを走らせて状態を確かめ、その Task の続きから進める
 3. `docs/progress.md` の「次にやること」を今回の作業にする
@@ -65,7 +65,7 @@
 - `docs/roadmap.md` の「全体の完了条件」を満たした
 - 進められる作業が無い（残りがすべて「保留」か「ユーザーの判断待ち」に依存している）
 - ゲームが起動しない、devbridge に繋がらない、ビルド環境が壊れているなど、環境の問題を 2 回続けて直せなかった
-- してはいけないこと（`CLAUDE.md`）をしないと進めない状況になった
+- してはいけないこと（`D:\CRC 3D 3\work\docs\repos\CRC3D3.PostEffects.Plugin.md`）をしないと進めない状況になった
 
 止めるときは、`docs/progress.md` の内容をもとに、終わったこと・残っていること・ユーザーに決めてほしいことを報告する。
 
