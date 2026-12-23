@@ -9,7 +9,6 @@
         tools/precision-audit.md の手順で撮った画像を、行ごとの揺れと 32bit↔64bit の差の表 (Markdown) にする。
         比較セルは「最大差 / DIFF_THRESHOLD 超過画素数 / 基準行の最大差を超える画素数」
 
-指標の定義は docs/superpowers/plans/2026-12-05-banding-dither.md の Global Constraints に固定してある。
 値はすべて 0〜255 の 8bit 値で扱う。--rect を省くと画像全体を矩形にする。
 画素の差は矩形の中だけで数え、黒・白の画素は画像全体で数える。
 """

@@ -1,7 +1,7 @@
 # 色バッファの精度の監査
 
 URP アセットの `hdrColorBufferPrecision` を `_32Bits`（R11G11B10）から `_64Bits`（ARGBHalf）へ変えたとき、
-各エフェクトの見た目がどう変わるかを実機で撮り比べる手順。計画 `docs/superpowers/plans/2026-12-05-banding-dither.md` の Unit 1 で作り、Unit 2 で回し直す。
+各エフェクトの見た目がどう変わるかを実機で撮り比べる手順。
 
 C# の断片は devbridge（MCP `crc3d3-devbridge`）の `eval_csharp` に 1 つずつ渡す。REPL はクラスの定義と、それを使う文を同じ呼び出しに書けないので、見出しごとに分けて渡す。
 リポジトリのコードには入れない。

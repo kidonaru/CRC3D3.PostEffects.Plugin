@@ -38,7 +38,6 @@ https://twitter.com/kidonaru
 - テスト: `dotnet test tests/CRC3D3.PostEffects.Plugin.Tests -p:GameDir="<ゲームフォルダ>"`
 - 配備（ゲーム停止中のみ）: `dotnet build -p:GameDir="<ゲームフォルダ>" -p:Deploy=true`
 - 自前のシェーダーは `unity/Assets/Shaders/` にあり、`tools/build-shaders.ps1` で `crcposteffects` バンドルを作り直します
-- 移植の経緯と CRC 3D 3 固有の事情は `docs/` にあります
 
 ### リリース
 
