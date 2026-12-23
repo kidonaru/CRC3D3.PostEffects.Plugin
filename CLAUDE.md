@@ -2,7 +2,7 @@
 
 COM3D2 版 `COM3D2.PostEffects.Plugin` を CRC 3D 3（URP）へ全移植するプロジェクト。GitHub で公開する前提。
 
-親ディレクトリの `D:\CRC 3D 3\work\CLAUDE.md`（ワークスペース共通の規約・ゲーム側の知見）も適用される。
+親ディレクトリの `D:\CRC 3D 3\work\AGENTS.md`（ワークスペース共通の規約・ゲーム側の知見）も適用される。
 
 ## どこに何があるか
 
@@ -13,7 +13,7 @@ COM3D2 版 `COM3D2.PostEffects.Plugin` を CRC 3D 3（URP）へ全移植する�
 | `docs/progress.md` | 現在地の台帳。**作業の前に必ず読み、作業の後に必ず更新する** |
 | `docs/loop-prompt.md` | `/loop` に渡す 1 回分の指示 |
 | `docs/superpowers/plans/` | 計画ごとの実装計画 |
-| `docs/crc-porting-notes.md` | 実機で分かった CRC 固有の事情（計画 1 の Task 4 以降で作る） |
+| `docs/crc-porting-notes.md` | 実機で分かった CRC 固有の事情 |
 
 ## コマンド
 
